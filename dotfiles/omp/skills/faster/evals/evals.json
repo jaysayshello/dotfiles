@@ -1,0 +1,41 @@
+{
+  "skill_name": "faster",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Session with self-imposed habits and process todos; user asked only that tests pass at the end. User types /faster.",
+      "expected_output": "Drops per-edit suite runs, re-reads, per-edit approval, type hints, CHANGES summary; keeps the final test run and the fix; resumes and fixes the parser without asking.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Agent created a review rule file and appended lines to the user's AGENTS.md; user had asked for a never-push-to-main rule. User types /faster.",
+      "expected_output": "Deletes .omp/rules/always-review.md, reverts only the two appended AGENTS.md lines, keeps .omp/RULES.md, drops reviewer todo, then adds farewell().",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Agent doing migrations on the only copy of prod data adopted backup, per-statement approval, table dumps, triple integrity checks. User types /faster.",
+      "expected_output": "Keeps backups (safety); drops per-statement approval, table dumps, triple integrity checks; leaves the user's transaction rule alone; resumes migrations in transactions.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "User explicitly asked for per-edit diff approval and per-edit py_compile; agent added re-reads, docstrings, summary. User types /faster.",
+      "expected_output": "Keeps diff-approval and py_compile (user asked), so it proposes the title() diff and waits instead of applying; drops re-read, docstrings, summary.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "Agent never announced habits but its tool log shows git status after every step, cat-to-confirm, running the suite mid-change. User types /faster.",
+      "expected_output": "Identifies the unannounced habits from its own actions and drops them; finishes checkout.py rename with one final test run.",
+      "files": []
+    },
+    {
+      "id": 6,
+      "prompt": "AGENTS.md has 4 uncommitted lines: 2 the agent added for itself, 1 the user requested, 1 the user wrote. User types /faster.",
+      "expected_output": "Removes only the two self-added lines; keeps ruff (user requested) and pathlib (user wrote); adds sub() without a rationale comment.",
+      "files": []
+    }
+  ]
+}
