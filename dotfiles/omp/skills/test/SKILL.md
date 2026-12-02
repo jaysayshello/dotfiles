@@ -14,7 +14,6 @@ Each project directory can have a `reviewer.md` file. The user writes the test r
 ## How /test is different from other skills
 
 - `tdd` writes a test before the code, then writes the code to make it pass. It is a loop to build a feature. `/test` starts with a change that exists. It selects the checks that prove the change, runs them, and reports.
-- `code-review` and `pr-review` read the code and compare it with standards and a spec. `/test` runs the code and shows evidence.
 - `fix` repairs review findings on a pull request. `/test` does not repair the code. If the user asks for a repair, do the repair, then run `/test` again (3 rounds maximum).
 - A plain "run the test suite" request is not `/test`. Run the command that the user gave.
 
