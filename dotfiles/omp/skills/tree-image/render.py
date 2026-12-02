@@ -10,7 +10,7 @@ TREE.txt: one tree line per row, as you would type it:
 Each row is: tree prefix (|, `, -, spaces), the name, then optionally `# comment` and a trailing tag
 [new], [moved], [changed] or [removed]. Comments are re-aligned to one column (--column, default: longest
 prefix+name + 4). Needs Node with @playwright/test and its Chromium (PLAYWRIGHT_DIR: a directory whose
-node_modules has it; default ~/Projects/ubika-billing-ts/e2e).
+node_modules has it; default ~/.cache/tree-image).
 """
 import argparse
 import html
@@ -22,8 +22,8 @@ import tempfile
 from pathlib import Path
 
 TAGS = {"new": ("NEW", "#7fd68a"), "moved": ("moved", "#d9b36a"), "changed": ("changed", "#7fb3e8"), "removed": ("removed", "#e87f7f")}
-FONT = os.environ.get("TREE_IMAGE_FONT", str(Path.home() / ".local/ubk/fonts/truetype/dejavu/DejaVuSansMono.ttf"))
-PLAYWRIGHT_DIR = os.environ.get("PLAYWRIGHT_DIR", str(Path.home() / "Projects/ubika-billing-ts/e2e"))
+FONT = os.environ.get("TREE_IMAGE_FONT", str(Path.home() / "Library/Fonts/DejaVuSansMono.ttf"))
+PLAYWRIGHT_DIR = os.environ.get("PLAYWRIGHT_DIR", str(Path.home() / ".cache/tree-image"))
 
 
 def parse(text: str):
@@ -105,14 +105,7 @@ def main() -> None:
         script = Path(PLAYWRIGHT_DIR) / f".tree-image-{os.getpid()}.mjs"
         script.write_text(SHOT)
         try:
-            env = dict(os.environ)
-            fc = Path.home() / ".local/ubk/fonts/fonts.conf"
-            if fc.exists():
-                env.setdefault("FONTCONFIG_FILE", str(fc))
-            libs = Path.home() / ".local/ubk/chromelibs"
-            if libs.exists():
-                env["LD_LIBRARY_PATH"] = f"{libs}:{env.get('LD_LIBRARY_PATH', '')}".rstrip(":")
-            subprocess.run(["node", str(script), str(page), str(out)], check=True, env=env, cwd=PLAYWRIGHT_DIR)
+            subprocess.run(["node", str(script), str(page), str(out)], check=True, cwd=PLAYWRIGHT_DIR)
         finally:
             script.unlink(missing_ok=True)
     print(out)

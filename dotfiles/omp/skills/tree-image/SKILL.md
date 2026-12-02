@@ -45,7 +45,8 @@ repo/
 
 ## Requirements
 
-Node with `@playwright/test` and its Chromium. Set `PLAYWRIGHT_DIR` to a directory whose `node_modules` has it
-(default `~/Projects/ubika-billing-ts/e2e`). On the agents host the script picks up `~/.local/ubk/fonts` and
-`~/.local/ubk/chromelibs` itself; elsewhere set `TREE_IMAGE_FONT` to a monospace `.ttf` if DejaVu Sans Mono is
-missing.
+Node with `@playwright/test` and its Chromium, in `PLAYWRIGHT_DIR` (default `~/.cache/tree-image`). Set it up
+once with `npm install --prefix ~/.cache/tree-image @playwright/test && npx --prefix ~/.cache/tree-image
+playwright install chromium`. The font is `TREE_IMAGE_FONT` (default `~/Library/Fonts/DejaVuSansMono.ttf`); set
+it to another monospace `.ttf` if that file is missing. `FONTCONFIG_FILE` and `LD_LIBRARY_PATH` pass through to
+Chromium from the environment.
