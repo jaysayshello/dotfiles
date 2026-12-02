@@ -295,11 +295,11 @@ zsh -ic "slackpr $pr_url"
 
 `slackpr` is a zsh alias and isn't available in non-interactive shells by default, hence `zsh -ic`. If the alias isn't found, fall back to `echo "$pr_url" | pbcopy` and tell the user `slackpr` wasn't on PATH.
 
-### Step 5: Return the PR URL to the user, then ADHD-shaped summary
+### Step 5: Return the PR URL to the user, then a short summary
 
 The very first line of your final message must be the PR URL: that's the artifact they came for. Then briefly note that the Jira ticket and PR body Jira link are being handled in the background.
 
-Right after the PR is created, print a summary of the PR for the user to review in the terminal, shaped by the `i-have-adhd` skill. Read `~/.pi/agent/skills/i-have-adhd/SKILL.md` first and apply it to this summary: lead with what changed, number the files/changes, keep it scannable, and make it easy to understand exactly what's being committed. (That skill is optional: if the file does not exist, apply those same rules directly.) This summary is for the user's review, so it is separate from the PR body (do not put ADHD formatting in the PR body itself).
+Right after the PR is created, print a summary of the PR for the user to review in the terminal: lead with what changed, number the files/changes, keep it scannable, and make it easy to understand exactly what's being committed. This summary is for the user's review, so it is separate from the PR body.
 
 ### Step 6: Spawn the background Jira + PR backfill subagent
 
@@ -399,7 +399,7 @@ The bad version uses no specific nouns, no numbers, no service names. It reads l
 | Clipboard timing | Run `zsh -ic "slackpr <pr_url>"` immediately after `gh pr create`, in the foreground. The background Jira subagent does not run `slackpr` again. |
 | Title format | `<description>`, no ticket prefix |
 | Body format | 1-2 sentence tl;dr, then `## Changes`, then 3-4 short bullets, then bare Jira URL. No test logs, no long explanations. Voice-applied per `_voice.md`. |
-| Post-create summary | After `gh pr create`, print a terminal summary of the PR for the user, shaped by the `i-have-adhd` skill (`~/.pi/agent/skills/i-have-adhd/SKILL.md`, optional). Review aid only, not part of the PR body. |
+| Post-create summary | After `gh pr create`, print a short, scannable terminal summary of the PR for the user. Review aid only, not part of the PR body. |
 | Jira description voice | The background subagent reads `_voice.md` and applies it to the ticket description (Context/Scope/Technical notes). Mandatory, same standard as the PR body. |
 | Scope | Only changes needed for the task |
 | Minimal comments | Don't litter code with comments. Comment only a non-obvious *why*, a workaround, or a gotcha, and keep it short. No narration, no banners, no rationale essays (that goes in the Jira ticket). Match the file's existing comment density. |
