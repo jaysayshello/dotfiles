@@ -1,6 +1,6 @@
 ---
 name: test
-description: "Select and run the smallest set of fast, accurate checks that prove a change works, and show a coloured PASS/FAIL list. Use this skill for /test, \"test this\", \"how do I verify this change\", \"prove this works\", and \"what should I test here\". Also use it when the user asks how to check a Helm, Terraform, Cloudflare rule, container image, script, or code change. The skill finds the context from the diff, the branch, the pull request, and the repo, or uses the target that the user names. It follows the test rules in the reviewer.md file of the directory, and it updates that file. Do not use it for a plain \"run the test suite\" or \"npm test\" request, or for test-first work (use tdd)."
+description: "Select and run the smallest set of fast, accurate checks that prove a change works, and show a coloured PASS/FAIL list. Use this skill for /test, \"test this\", \"how do I verify this change\", \"prove this works\", and \"what should I test here\". Also use it when the user asks how to check a Helm, Terraform, Cloudflare rule, container image, script, or code change. The skill finds the context from the diff, the branch, the pull request, and the repo, or uses the target that the user names. It follows the test rules in the reviewer.md file of the directory, and it updates that file. Do not use it for a plain \"run the test suite\" or \"npm test\" request, or for test-first work."
 ---
 
 # /test
@@ -13,7 +13,7 @@ Each project directory can have a `reviewer.md` file. The user writes the test r
 
 ## How /test is different from other skills
 
-- `tdd` writes a test before the code, then writes the code to make it pass. It is a loop to build a feature. `/test` starts with a change that exists. It selects the checks that prove the change, runs them, and reports.
+- Test-first work (write a test, then the code that makes it pass) is not `/test`. `/test` starts with a change that exists. It selects the checks that prove the change, runs them, and reports.
 - `fix` repairs review findings on a pull request. `/test` does not repair the code. If the user asks for a repair, do the repair, then run `/test` again (3 rounds maximum).
 - A plain "run the test suite" request is not `/test`. Run the command that the user gave.
 
