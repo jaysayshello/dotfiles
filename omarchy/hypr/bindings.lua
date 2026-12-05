@@ -1,0 +1,86 @@
+-- Keep only your personal keybinding overrides here. Add new bindings with
+-- o.bind or replace defaults with o.rebind.
+
+-- See current bindings and descriptions:
+--   omarchy menu keybindings --print
+
+-- To disable every Omarchy default binding, set this in
+-- ~/.config/hypr/hyprland.lua before require("default.hypr.omarchy"), then add
+-- only the bindings you want below:
+--   omarchy_default_bindings = false
+
+-- To disable only the preinstalled app/webapp bindings, set this in the same
+-- place in ~/.config/hypr/hyprland.lua:
+--   omarchy_preinstalled_bindings = false
+
+-- Add a new binding. xdg-terminal-exec opens the default terminal.
+-- o.bind("SUPER + SHIFT + R", "SSH", "xdg-terminal-exec -e ssh your-server")
+
+-- Change an existing binding. o.rebind takes the same arguments as o.bind.
+-- This example replaces the default file manager with Flea.
+-- o.rebind("SUPER + SHIFT + F", "File manager", { launch = "flea" })
+
+-- Disable a default binding without replacing it.
+-- hl.unbind("SUPER + SHIFT + B")
+
+-- Logitech MX Keys examples:
+-- o.bind("SUPER + H", nil, "voxtype record toggle")
+-- o.bind("SUPER + PERIOD", nil, { panel = "omarchy.emojis" })
+
+-- SUPER + W closes the tab, or the window when it has no tabs, like Cmd+W on macOS
+-- (was: Close window; SUPER + Q still closes the whole window).
+-- Tabbed apps get their own close-tab key and close the window themselves on the
+-- last tab: Ctrl+W in browsers, Ctrl+Shift+W in tabbed terminals. Anything else
+-- (foot, other apps without tabs) has its window closed.
+-- Same down/up key sending as Omarchy's universal copy/paste (default/hypr/bindings/clipboard.lua).
+local function send_key(mods, key)
+  hl.dispatch(hl.dsp.send_key_state({ mods = mods, key = key, state = "down" }))
+  hl.timer(function()
+    hl.dispatch(hl.dsp.send_key_state({ mods = mods, key = key, state = "up" }))
+  end, { timeout = 50, type = "oneshot" })
+end
+
+-- Plain substrings of the lowercased window class.
+local tabbed_browsers = { "chrome", "chromium", "brave", "microsoft-edge", "vivaldi", "helium", "firefox", "librewolf", "zen" }
+local tabbed_terminals = { "ghostty", "kitty", "wezterm" }
+
+local function class_matches(class, names)
+  for _, name in ipairs(names) do
+    if class:find(name, 1, true) then return true end
+  end
+  return false
+end
+
+o.rebind("SUPER + W", "Close tab or window", function()
+  local window = hl.get_active_window()
+  if not window then return end
+  local class = (window.class or ""):lower()
+  if class_matches(class, tabbed_browsers) then
+    send_key("CTRL", "W")
+  elseif class_matches(class, tabbed_terminals) then
+    send_key("CTRL SHIFT", "W")
+  else
+    hl.dispatch(hl.dsp.window.close())
+  end
+end)
+
+-- SUPER + D opens the workspace overview, like Mission Control (shell plugin jay.overview).
+o.bind("SUPER + D", "Workspace overview", { panel = "jay.overview" })
+
+-- SUPER + Q / E move to the previous / next workspace on this monitor
+-- (SUPER + Q was: Close window; SUPER + W now closes windows, tab first).
+o.rebind("SUPER + Q", "Previous workspace", hl.dsp.focus({ workspace = "m-1" }))
+o.bind("SUPER + E", "Next workspace", hl.dsp.focus({ workspace = "m+1" }))
+
+-- SUPER + T opens a new tab in the browser, like Cmd+T on macOS (sends Ctrl+T).
+-- Elsewhere it does nothing (was: Toggle window floating/tiling; floating is
+-- SUPER + SHIFT + E, the yabai float-and-center bind).
+o.rebind("SUPER + T", "New browser tab", function()
+  local window = hl.get_active_window()
+  if window and class_matches((window.class or ""):lower(), tabbed_browsers) then
+    send_key("CTRL", "T")
+  end
+end)
+
+-- SUPER + N opens a new browser window (the default browser, Chrome), from any app.
+o.bind("SUPER + N", "New browser window", "omarchy-launch-browser --new-window")

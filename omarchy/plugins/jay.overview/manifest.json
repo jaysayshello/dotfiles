@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "jay.overview",
+  "name": "Overview",
+  "version": "1.0.0",
+  "author": "jay",
+  "description": "Mission Control style overview of every workspace and its windows",
+  "kinds": ["overlay"],
+  "entryPoints": { "overlay": "Overview.qml" }
+}

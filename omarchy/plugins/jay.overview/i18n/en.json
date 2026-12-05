@@ -1,0 +1,5 @@
+{
+  "newWorkspace": "New workspace",
+  "workspace": "Workspace %1",
+  "windows": { "one": "%1 window", "other": "%1 windows" }
+}
