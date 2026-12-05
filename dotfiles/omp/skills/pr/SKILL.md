@@ -217,7 +217,7 @@ Bad:
 
 ### Step 1-2: Commit and push
 
-Stage everything, write a semantic commit message based on the change, and push the branch. Don't ask first: the user invoked `/pr` to get a PR; the commit is part of that.
+Stage everything, write a semantic commit message based on the change, and push the branch. Don't ask first: the user invoked `/pr` to get a PR; the commit is part of that. If a `commit-lint` script is on your PATH, run it before the push and fix what it reports with `git commit --amend`.
 
 ```bash
 cd <repos_root>/<repo>
@@ -281,7 +281,8 @@ PR title and body rules:
 - Body shape: 1-2 sentence tl;dr at top, blank line, then `## Changes` heading, then 3-4 short bullets. NOT `## Summary`. No test logs, no long explanations. The tl;dr is the headline; bullets are supporting detail.
 - Jira ticket URL on its own line at the bottom (added at create time if `<KEY>` was known, otherwise injected by the background subagent)
 - No AI attribution, no "Created with Claude Code"
-- No em dashes in the title or body. Use a colon, comma, parentheses, or restructure. This is the user's strongest style rule.
+- No em dashes in the title or body. Use a colon, comma, parentheses, or restructure. This is the user's strongest style rule. If a `prose-lint` script is on your PATH, run it on the title and body file before `gh pr create` or `gh pr edit`.
+- Images: `gh pr edit <n> --body-file body.md --attach './img.png#Alt text'` (or `gh pr comment <n> --attach ...`), with `![Alt text](./img.png)` in the body; gh rewrites it to a `github.com/user-attachments/assets/...` URL. Do not commit images, push asset branches, or link `raw.githubusercontent.com` or `blob/...?raw=true` (broken in private repos). Check with `gh pr view <n> --json body`.
 
 (The "Voice for the PR title and body" section earlier in this phase is the source of truth for tone and phrasing. These rules are the structural shape.)
 
@@ -313,14 +314,15 @@ The subagent's responsibilities, in order:
 
 2. **Description backfill.** Write the ADF JSON below to `/tmp/jira_desc_<KEY>.json` and apply with `acli jira workitem edit --from-json /tmp/jira_desc_<KEY>.json -y`, then `rm` the temp file.
 
-3. **PR body backfill (only if the PR body did not already contain the Jira link).** Run:
+3. **PR body backfill (only if the PR body did not already contain the Jira link).** Build the body from the voice-applied body in the brief, never from `gh pr view` or other captured output: `gh` can print hints on stderr, and a tool that captures both streams puts them in the body. Write it to a fresh file and edit from that file:
    ```bash
-   gh pr edit "$pr_url" --body "$(cat <<EOF
-   <existing summary bullets, preserved verbatim>
+   cat > /tmp/pr_body_<KEY>.md <<EOF
+   <voice-applied body from the brief, verbatim>
 
    ${JIRA_BASE_URL}/browse/<KEY>
    EOF
-   )"
+   gh pr edit "$pr_url" --body-file /tmp/pr_body_<KEY>.md
+   rm /tmp/pr_body_<KEY>.md
    ```
 
 The subagent must **not** run `slackpr` again. The clipboard already has the right link from Step 4, and the PR URL itself does not change when the body is edited.
@@ -329,7 +331,7 @@ Brief the subagent with everything it needs to work without asking back:
 - The full problem statement from Phase 1 (so the description has real content)
 - A suggested verb-first ticket title under 80 chars
 - The PR URL (for `gh pr edit`)
-- The current PR body verbatim, voice-applied (so it can preserve voice and bullets when appending the Jira link). Do NOT brief the subagent with a pre-voice draft; if you do, it will preserve that draft and clobber the voice when it edits the PR body.
+- The current PR body verbatim, voice-applied, as the exact text to write back with the Jira link appended (the subagent must not read the body from GitHub to rebuild it). Do NOT brief the subagent with a pre-voice draft; if you do, it will write that draft back and clobber the voice.
 - The existing Jira key, if any, plus a flag noting whether the PR body already includes the link
 - A mandatory instruction to read `~/.claude/skills/_voice.md` first (if it exists) and apply that voice to every prose field of the Jira description (Context, Scope bullets, Technical notes). The subagent is a fresh general-purpose agent that has not seen the voice doc, so this only happens if you brief it explicitly. The description must be voice-applied, never a raw dump or marketing voice.
 - The `JIRA_BASE_URL` and `JIRA_PROJECT` values from `references/repos.md`
