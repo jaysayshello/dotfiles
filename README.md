@@ -30,7 +30,7 @@ dotfiles/
 │   ├── nvim/                   # LazyVim-based Neovim config
 │   ├── omp/                    # omp config.yml.example, theme, extensions, public skills, hourly update LaunchAgent
 │   ├── opencode/               # Opencode TUI config + tokyonight-transparent theme
-│   ├── skhd/                   # .skhdrc + .desktop_skhdrc + .laptop_skhdrc
+│   ├── skhd/                   # .skhdrc (one file for both modes)
 │   ├── tmux/                   # .tmux.conf + sessions.sh (status-line renderer)
 │   ├── yabai/                  # .yabairc + per-mode configs and centering scripts
 │   └── zsh/.zshrc
@@ -51,8 +51,8 @@ This setup supports separate Yabai/SKHD configurations for laptop and desktop.
 
 ### Switching Modes
 
-- **Desktop Mode**: `desktop` — copies `.desktop_yabai` and `.desktop_skhdrc`, restarts services
-- **Laptop Mode**: `laptop` — copies `.laptop_yabai` and `.laptop_skhdrc`, restarts services
+- **Desktop Mode**: `desktop` — links `.desktop_yabai` and `.desktop_yabai_center.sh` into `~`, restarts services
+- **Laptop Mode**: `laptop` — links `.laptop_yabai` and `.laptop_yabai_center.sh` into `~`, restarts services
 
 ### Window Centering
 
@@ -88,12 +88,17 @@ Or run `desktop` / `laptop` from the terminal to switch modes on the fly.
 
 - **Focus**: `Alt + h/j/k/l`
 - **Swap**: `Shift + Alt + h/j/k/l`
+- **Warp**: `Ctrl + Shift + Alt + h/j/k/l`
+- **Grow / shrink**: `Shift + Alt + a/s/w/d` / `Ctrl + Shift + Alt + a/s/w/d`
 - **Float/Center**: `Shift + Cmd + E`
 - **Fullscreen**: `Alt + F`
 - **Balance windows**: `Shift + Cmd + 2`
 - **Rotate layout**: `Alt + R`
 - **Create space**: `Cmd + Alt + N`
-- **Move to space**: `Shift + Cmd + X/Z/C`
+- **Move to space**: `Ctrl + Shift + Alt + X/Z/C`
+- **Move to new space**: `Ctrl + Shift + Alt + N`
+
+Window bindings stay off `Shift + Cmd` (except `E` and `2`) so app shortcuts such as Redo, Save As and Close Window keep working.
 
 ### Tmux Panes
 

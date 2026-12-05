@@ -91,13 +91,14 @@ echo "🪟 Setting up Yabai and SKHD..."
 ln -sf "$SCRIPT_DIR/dotfiles/yabai/.yabairc" ~/
 ln -sf "$SCRIPT_DIR/dotfiles/yabai/.desktop_yabai" ~/
 ln -sf "$SCRIPT_DIR/dotfiles/yabai/.laptop_yabai" ~/
-ln -sf "$SCRIPT_DIR/dotfiles/yabai/.yabai_center.sh" ~/
 ln -sf "$SCRIPT_DIR/dotfiles/yabai/.desktop_yabai_center.sh" ~/
 ln -sf "$SCRIPT_DIR/dotfiles/yabai/.laptop_yabai_center.sh" ~/
 ln -sf "$SCRIPT_DIR/dotfiles/skhd/.skhdrc" ~/
-ln -sf "$SCRIPT_DIR/dotfiles/skhd/.desktop_skhdrc" ~/
-ln -sf "$SCRIPT_DIR/dotfiles/skhd/.laptop_skhdrc" ~/
-chmod +x ~/.laptop_yabai ~/.desktop_yabai ~/.yabai_center.sh ~/.desktop_yabai_center.sh ~/.laptop_yabai_center.sh
+# skhd runs ~/.yabai_center.sh; the laptop and desktop scripts point it at their mode's
+# script. Start on desktop, but keep a mode already chosen.
+[ -e ~/.yabai_center.sh ] || ln -sf "$SCRIPT_DIR/dotfiles/yabai/.desktop_yabai_center.sh" ~/.yabai_center.sh
+rm -f ~/.desktop_skhdrc ~/.laptop_skhdrc
+chmod +x ~/.laptop_yabai ~/.desktop_yabai ~/.desktop_yabai_center.sh ~/.laptop_yabai_center.sh
 #brew install koekeishiya/formulae/yabai || true
 #brew install koekeishiya/formulae/skhd || true
 skhd --start-service
