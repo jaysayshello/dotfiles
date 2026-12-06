@@ -8,8 +8,20 @@ dir=${1:-}
 case $dir in left) hdir=l ;; right) hdir=r ;; up) hdir=u ;; down) hdir=d ;; *) exit 1 ;; esac
 
 # The herdr client under the focused window, if any: a breadth-first walk of its processes.
+active=$(hyprctl activewindow -j)
+# The Herdr desktop app has Ctrl+A/D of its own (panes, and the Pull requests list at the left
+# edge, as on the Mac): hand it the key. A synthetic key doesn't trigger this bind again.
+if [ "$(printf '%s' "$active" | jq -r '.class // empty')" = herdr-app ]; then
+  case $dir in left) key=A ;; right) key=D ;; *) key= ;; esac
+  if [ -n "$key" ]; then
+    hyprctl dispatch "hl.dsp.send_key_state({ mods = \"CTRL\", key = \"$key\", state = \"down\" })" >/dev/null
+    sleep 0.05
+    hyprctl dispatch "hl.dsp.send_key_state({ mods = \"CTRL\", key = \"$key\", state = \"up\" })" >/dev/null
+    exit 0
+  fi
+fi
 herdr_pid=""
-pid=$(hyprctl activewindow -j | jq -r '.pid // empty')
+pid=$(printf '%s' "$active" | jq -r '.pid // empty')
 queue=$pid
 while [ -n "$queue" ] && [ -z "$herdr_pid" ]; do
   next=""

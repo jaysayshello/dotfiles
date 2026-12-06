@@ -30,7 +30,8 @@
 -- SUPER + W closes the tab, or the window when it has no tabs, like Cmd+W on macOS
 -- (was: Close window; SUPER + Q still closes the whole window).
 -- Tabbed apps get their own close-tab key and close the window themselves on the
--- last tab: Ctrl+W in browsers, Ctrl+Shift+W in tabbed terminals. Anything else
+-- last tab: Ctrl+W in browsers, Ctrl+Shift+W in tabbed terminals and the Herdr
+-- desktop app (herdr-config omarchy/herdr-app/keys.json). Anything else
 -- (foot, other apps without tabs) has its window closed.
 -- Same down/up key sending as Omarchy's universal copy/paste (default/hypr/bindings/clipboard.lua).
 local function send_key(mods, key)
@@ -42,7 +43,7 @@ end
 
 -- Plain substrings of the lowercased window class.
 local tabbed_browsers = { "chrome", "chromium", "brave", "microsoft-edge", "vivaldi", "helium", "firefox", "librewolf", "zen" }
-local tabbed_terminals = { "ghostty", "kitty", "wezterm" }
+local tabbed_terminals = { "ghostty", "kitty", "wezterm", "herdr-app" }
 
 local function class_matches(class, names)
   for _, name in ipairs(names) do
@@ -72,15 +73,27 @@ o.bind("SUPER + D", "Workspace overview", { panel = "jay.overview" })
 o.rebind("SUPER + Q", "Previous workspace", hl.dsp.focus({ workspace = "m-1" }))
 o.bind("SUPER + E", "Next workspace", hl.dsp.focus({ workspace = "m+1" }))
 
--- SUPER + T opens a new tab in the browser, like Cmd+T on macOS (sends Ctrl+T).
--- Elsewhere it does nothing (was: Toggle window floating/tiling; floating is
+-- SUPER + T opens a new tab, like Cmd+T on macOS: Ctrl+T in the browser, Ctrl+Shift+T in
+-- tabbed terminals and the Herdr desktop app. Elsewhere it does nothing (was: Toggle window floating/tiling; floating is
 -- SUPER + SHIFT + E, the yabai float-and-center bind).
-o.rebind("SUPER + T", "New browser tab", function()
+o.rebind("SUPER + T", "New tab", function()
   local window = hl.get_active_window()
-  if window and class_matches((window.class or ""):lower(), tabbed_browsers) then
+  if not window then return end
+  local class = (window.class or ""):lower()
+  if class_matches(class, tabbed_browsers) then
     send_key("CTRL", "T")
+  elseif class_matches(class, tabbed_terminals) then
+    send_key("CTRL SHIFT", "T")
   end
 end)
 
--- SUPER + N opens a new browser window (the default browser, Chrome), from any app.
-o.bind("SUPER + N", "New browser window", "omarchy-launch-browser --new-window")
+-- SUPER + N opens a new browser window (the default browser, Chrome), from any app but the
+-- Herdr desktop app, where it makes a new space as Cmd+N does on the Mac (Ctrl+Shift+N).
+o.bind("SUPER + N", "New browser window", function()
+  local window = hl.get_active_window()
+  if window and window.class == "herdr-app" then
+    send_key("CTRL SHIFT", "N")
+  else
+    hl.dispatch(hl.dsp.exec_cmd("omarchy-launch-browser --new-window"))
+  end
+end)

@@ -106,11 +106,25 @@ end
 -- send window to monitor (CTRL + SUPER + ...) is not ported: those keys are Omarchy's bar panels,
 -- capture menu, agents and zoom. Use Omarchy's SUPER + SHIFT + CTRL + arrows instead.
 
--- move floating window
-o.bind("SHIFT + CTRL + A", "Move window left", hl.dsp.window.move({ x = -20, y = 0, relative = true }), { repeating = true })
-o.bind("SHIFT + CTRL + S", "Move window down", hl.dsp.window.move({ x = 0, y = 20, relative = true }), { repeating = true })
-o.bind("SHIFT + CTRL + W", "Move window up", hl.dsp.window.move({ x = 0, y = -20, relative = true }), { repeating = true })
-o.bind("SHIFT + CTRL + D", "Move window right", hl.dsp.window.move({ x = 20, y = 0, relative = true }), { repeating = true })
+-- move floating window. A tiled window can't move this way, so it gets the key instead: Herdr's
+-- tab view and settle (Ctrl+Shift+A/S), a terminal's Ctrl+Shift+W.
+local function move_or_send(key, x, y)
+  return function()
+    local w = hl.get_active_window()
+    if w and w.floating then
+      hl.dispatch(hl.dsp.window.move({ x = x, y = y, relative = true }))
+      return
+    end
+    hl.dispatch(hl.dsp.send_key_state({ mods = "CTRL SHIFT", key = key, state = "down" }))
+    hl.timer(function()
+      hl.dispatch(hl.dsp.send_key_state({ mods = "CTRL SHIFT", key = key, state = "up" }))
+    end, { timeout = 50, type = "oneshot" })
+  end
+end
+o.bind("SHIFT + CTRL + A", "Move window left", move_or_send("A", -20, 0), { repeating = true })
+o.bind("SHIFT + CTRL + S", "Move window down", move_or_send("S", 0, 20), { repeating = true })
+o.bind("SHIFT + CTRL + W", "Move window up", move_or_send("W", 0, -20), { repeating = true })
+o.bind("SHIFT + CTRL + D", "Move window right", move_or_send("D", 20, 0), { repeating = true })
 
 -- increase window size
 o.bind("SHIFT + ALT + A", "Grow window left", hl.dsp.window.resize({ x = -50, y = 0, relative = true }), { repeating = true })
