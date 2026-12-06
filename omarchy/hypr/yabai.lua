@@ -54,9 +54,11 @@ o.bind("ALT + H", "Focus window west", hl.dsp.focus({ direction = "l" }))
 o.bind("ALT + J", "Focus window south", hl.dsp.focus({ direction = "d" }))
 o.bind("ALT + K", "Focus window north", hl.dsp.focus({ direction = "u" }))
 o.bind("ALT + L", "Focus window east", hl.dsp.focus({ direction = "r" }))
--- Ctrl + A / D also focus west / east (takes those keys from apps: select all, EOF in shells)
-o.bind("CTRL + A", "Focus window west", hl.dsp.focus({ direction = "l" }))
-o.bind("CTRL + D", "Focus window east", hl.dsp.focus({ direction = "r" }))
+-- Ctrl + A / D also focus west / east (takes those keys from apps: select all, EOF in shells).
+-- In a Herdr window they move between Herdr panes first, then on to the next window.
+local pane_or_window = os.getenv("HOME") .. "/.config/hypr/scripts/focus-pane-or-window.sh"
+o.bind("CTRL + A", "Focus pane or window west", pane_or_window .. " left")
+o.bind("CTRL + D", "Focus pane or window east", pane_or_window .. " right")
 
 -- swap window
 o.bind("SHIFT + ALT + H", "Swap window west", hl.dsp.window.swap({ direction = "l" }))
