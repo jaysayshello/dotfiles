@@ -1,0 +1,10 @@
+.DS_Store
+*.d.ts
+jsconfig.json
+*.bak*
+
+# Local sidebar data: pinned spaces and sections use work space names.
+herdr-app/spaces.json
+
+# Performance suite output (bench/run.sh)
+bench/results/
