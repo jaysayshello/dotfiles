@@ -71,7 +71,7 @@ The same window-management binds on Omarchy, using Hyprland instead of yabai:
 - `omarchy/hypr/bindings.lua` holds personal extras: `Ctrl + a/d` focus (Herdr panes first, then windows), `Super + Q/E` previous/next workspace, `Super + T` new browser tab, `Super + N` new browser window, `Super + W` closes the tab (or the window, in apps without tabs), `Super + D` opens the overview
 - `omarchy/plugins/jay.overview/` is a Mission Control-style workspace overview (shell plugin)
 
-Run `omarchy/install.sh` to link them into `~/.config`. Edits to the overview plugin apply after `omarchy restart shell`.
+Run `omarchy/install.sh` to link them into `~/.config`, along with the omp agent config. See [`omarchy/README.md`](omarchy/README.md) for setup steps and what gets linked.
 
 ## Post-Installation Setup
 

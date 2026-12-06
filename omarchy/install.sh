@@ -1,6 +1,7 @@
 #!/bin/bash
 # Link the Omarchy (Hyprland) configs in this repo into ~/.config, the way
-# install.sh links the macOS ones. Safe to re-run. Then add
+# install.sh links the macOS ones, plus the omp agent config. Safe to re-run.
+# See omarchy/README.md. After the first run, add
 #   require("hypr.yabai")
 # to ~/.config/hypr/hyprland.lua, after require("hypr.bindings").
 set -euo pipefail
@@ -24,6 +25,33 @@ link "$REPO/omarchy/hypr/scripts/yabai-window.sh" ~/.config/hypr/scripts/yabai-w
 link "$REPO/omarchy/hypr/scripts/workspace-balanced.sh" ~/.config/hypr/scripts/workspace-balanced.sh
 link "$REPO/omarchy/hypr/scripts/focus-pane-or-window.sh" ~/.config/hypr/scripts/focus-pane-or-window.sh
 link "$REPO/omarchy/plugins/jay.overview" ~/.config/omarchy/plugins/jay.overview
+
+# omp: same layout as install.sh on macOS. omp itself is the oh-my-pi pacman
+# package, so `omarchy update` updates it and there is no hourly update job.
+OMP="$REPO/dotfiles/omp"
+# The real config.yml is gitignored (it can name work skills). Seed it from the live file, else the example.
+if [ ! -f "$OMP/config.yml" ]; then
+  if [ -f ~/.omp/agent/config.yml ] && [ ! -L ~/.omp/agent/config.yml ]; then
+    cp ~/.omp/agent/config.yml "$OMP/config.yml"
+  else
+    cp "$OMP/config.yml.example" "$OMP/config.yml"
+  fi
+fi
+link "$OMP/config.yml" ~/.omp/agent/config.yml
+for f in "$OMP"/themes/*.json; do link "$f" ~/.omp/agent/themes/"$(basename "$f")"; done
+for f in "$OMP"/extensions/*; do link "$f" ~/.omp/agent/extensions/"$(basename "$f")"; done
+# Only public skills live in the repo. A skill that already exists locally is left alone.
+for skill in "$OMP"/skills/*/; do
+  target=~/.omp/agent/skills/$(basename "$skill")
+  if [ -L "$target" ] && [ "$(readlink "$target")" = "${skill%/}" ]; then
+    continue
+  elif [ -e "$target" ] || [ -L "$target" ]; then
+    echo "  $target already exists locally, not linked"
+  else
+    mkdir -p ~/.omp/agent/skills
+    ln -s "${skill%/}" "$target"
+  fi
+done
 
 hyprctl reload >/dev/null && hyprctl configerrors
 omarchy plugin enable jay.overview >/dev/null
