@@ -28,7 +28,7 @@ rm -rf "$link"
 SOURCE='[ -f ~/.config/herdr-wsl/omp-resume.bash ] && . ~/.config/herdr-wsl/omp-resume.bash'
 if ! grep -qxF "$SOURCE" "$HOME/.bashrc" 2>/dev/null; then
   [ ! -f "$HOME/.bashrc" ] || { mkdir -p "$BACKUP$HOME"; cp -p "$HOME/.bashrc" "$BACKUP$HOME/.bashrc"; }
-  printf '\n# Herdr: per-terminal omp session resume (herdr-config windows/wsl/omp-resume.bash)\n%s\n' "$SOURCE" >> "$HOME/.bashrc"
+  printf '\n# Herdr: per-terminal omp session resume (dotfiles herdr/windows/wsl/omp-resume.bash)\n%s\n' "$SOURCE" >> "$HOME/.bashrc"
   echo "updated ~/.bashrc"
   UPDATED=$((UPDATED + 1))
 fi

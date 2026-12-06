@@ -31,7 +31,7 @@
 -- (was: Close window; SUPER + Q still closes the whole window).
 -- Tabbed apps get their own close-tab key and close the window themselves on the
 -- last tab: Ctrl+W in browsers, Ctrl+Shift+W in tabbed terminals and the Herdr
--- desktop app (herdr-config omarchy/herdr-app/keys.json). Anything else
+-- desktop app (herdr/omarchy/herdr-app/keys.json). Anything else
 -- (foot, other apps without tabs) has its window closed.
 -- Same down/up key sending as Omarchy's universal copy/paste (default/hypr/bindings/clipboard.lua).
 local function send_key(mods, key)

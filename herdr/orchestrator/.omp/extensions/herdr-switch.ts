@@ -250,7 +250,7 @@ export default function herdrSwitch(pi: ExtensionAPI) {
 		const name = `/${to}`;
 		if (!hookInstalled()) {
 			ctx.ui.notify(
-				`${name}: the Claude hook is not installed. Add ${HOOK} to the hooks in the Claude settings.json (see the herdr-config README), then try again.`,
+				`${name}: the Claude hook is not installed. Add ${HOOK} to the hooks in the Claude settings.json (see herdr/README.md in the dotfiles repo), then try again.`,
 				"warning",
 			);
 			return;

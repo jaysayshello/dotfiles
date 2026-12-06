@@ -25,7 +25,7 @@ const list = (name: string) => opt(name)?.split(",").filter(Boolean);
 // itself need not be on that branch.
 const repo = path.resolve(opt("repo") ?? path.resolve(import.meta.dir, ".."));
 if (!fs.existsSync(path.join(repo, "herdr-app")) || !fs.existsSync(path.join(repo, "orchestrator"))) {
-	console.error(`bench: ${repo} is not a herdr-config checkout; pass --repo <checkout>`);
+	console.error(`bench: ${repo} is not a Herdr config folder (herdr/ in dotfiles); pass --repo <folder>`);
 	process.exit(1);
 }
 const runs = Number(opt("runs") ?? 5);

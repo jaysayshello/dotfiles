@@ -1,6 +1,6 @@
-# herdr-config
+# Herdr
 
-This repo contains my configuration for [Herdr](https://herdr.dev), an app that runs AI agents in terminals. It has the configuration for macOS, for Windows with WSL, for Omarchy (Linux), and for the Rex app.
+This folder of my [dotfiles](https://github.com/jaysayshello/dotfiles) contains my configuration for [Herdr](https://herdr.dev), an app that runs AI agents in terminals. It has the configuration for macOS, for Windows with WSL, for Omarchy (Linux), and for the Rex app. It was the `jaysayshello/herdr-config` repo before; that repo is archived.
 
 ## Install
 
@@ -9,8 +9,8 @@ You must have Herdr and `jq` on the computer. To get `jq`, use `brew install jq`
 Do these steps in a terminal. On Windows, use a WSL terminal. Run only the script for your system.
 
 ```sh
-git clone https://github.com/jaysayshello/herdr-config
-cd herdr-config
+git clone https://github.com/jaysayshello/dotfiles ~/Github/jaysayshello/dotfiles
+cd ~/Github/jaysayshello/dotfiles/herdr
 ./install-macos.sh      # on macOS
 ./install-windows.sh    # on Windows, in WSL
 ./install-omarchy.sh    # on Omarchy
@@ -52,7 +52,7 @@ Each script stops if you use it on the wrong system. The scripts do not delete l
 - omp: the same extensions, orchestrator and per-terminal session resume (`windows/wsl/omp-resume.bash`, from `~/.bashrc`). pacman updates omp, so there is no update job.
 - Claude Code: the `claude/` hook, as on the Mac, for the desktop app. Herdr's own integration (`herdr integration install claude`) reports Claude's state in the terminal app.
 
-Hyprland sees keys before Herdr does. In my [dotfiles](https://github.com/jaysayshello/dotfiles):
+Hyprland sees keys before Herdr does. In [`../omarchy/hypr/`](../omarchy/hypr/) of this repo:
 
 - `super+w`, `super+t` and `super+n` close a tab, open a tab and make a space in the desktop app, like `cmd` on the Mac.
 - In the desktop app, `ctrl+a` and `ctrl+d` go to the app, as on the Mac. In the terminal app, they move between Herdr panes first and then to the next window (`omarchy/hypr/scripts/focus-pane-or-window.sh`).
@@ -84,4 +84,4 @@ CAUTION: Do not edit the live files. The next install replaces them with the rep
 3. Make sure that Herdr shows the change. Herdr loads changes to mods, layouts and `keys.json` in approximately 1 second.
 4. Run `tests/run.sh`, then open a pull request. `tests/run.sh --fast` runs the fast tests in a few seconds, and `tests/run.sh` runs all the tests.
 
-This repo is public. Do not put work names, tokens, internal URLs, account IDs or email addresses in it. For the performance tests, read `bench/README.md`. The pictures in `herdr-app/mods/t3-spaces/wizards/` are Dungeon Crawl Stone Soup tiles (CC0).
+The dotfiles repo is public. Do not put work names, tokens, internal URLs, account IDs or email addresses in it. For the performance tests, read `bench/README.md`. The pictures in `herdr-app/mods/t3-spaces/wizards/` are Dungeon Crawl Stone Soup tiles (CC0).

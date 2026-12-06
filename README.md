@@ -34,6 +34,7 @@ dotfiles/
 │   ├── tmux/                   # .tmux.conf + sessions.sh (status-line renderer)
 │   ├── yabai/                  # .yabairc + per-mode configs and centering scripts
 │   └── zsh/.zshrc
+├── herdr/                      # Herdr terminal and desktop app config (macOS, Windows/WSL, Omarchy, Rex); see herdr/README.md
 ├── scripts/
 │   ├── desktop.sh              # Switch Yabai/SKHD to desktop mode (alias: `desktop`)
 │   ├── laptop.sh               # Switch Yabai/SKHD to laptop mode (alias: `laptop`)
@@ -72,6 +73,10 @@ The same window-management binds on Omarchy, using Hyprland instead of yabai:
 - `omarchy/plugins/jay.overview/` is a Mission Control-style workspace overview (shell plugin)
 
 Run `omarchy/install.sh` to link them into `~/.config`, along with the omp agent config. See [`omarchy/README.md`](omarchy/README.md) for setup steps and what gets linked.
+
+## Herdr
+
+[`herdr/`](herdr/README.md) holds my [Herdr](https://herdr.dev) config for macOS, Windows (WSL), Omarchy and Rex: the desktop app layout and mods, the terminal app config, the omp orchestrator and the Claude Code hook. It came from the archived `jaysayshello/herdr-config` repo, with its full history. Run the install script for your system from that folder: `herdr/install-macos.sh`, `herdr/install-windows.sh` (in WSL) or `herdr/install-omarchy.sh`.
 
 ## Post-Installation Setup
 

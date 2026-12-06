@@ -1,5 +1,5 @@
 # Herdr in WSL: each terminal keeps its own omp session. Sourced from ~/.bashrc;
-# saved in herdr-config (windows/wsl/omp-resume.bash).
+# saved in dotfiles (herdr/windows/wsl/omp-resume.bash).
 
 # Herdr: each terminal keeps its own omp session (breadcrumb written by
 # ~/.omp/agent/extensions/herdr-resume.ts). Sets _herdr_omp=(session state) when this
