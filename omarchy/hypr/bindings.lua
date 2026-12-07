@@ -97,3 +97,24 @@ o.bind("SUPER + N", "New browser window", function()
     hl.dispatch(hl.dsp.exec_cmd("omarchy-launch-browser --new-window"))
   end
 end)
+
+-- SUPER + SHIFT + 3 snips a region (was: Move window to workspace 3). code:12 is the 3 key.
+o.rebind("SUPER + SHIFT + code:12", "Screenshot region", "omarchy-capture-screenshot region")
+-- Not needed: SUPER + SHIFT + 4 (move window to workspace 4) and
+-- SUPER + SHIFT + ALT + 3 / 4 (move window silently to workspace 3 / 4). code:13 is the 4 key.
+hl.unbind("SUPER + SHIFT + code:13")
+hl.unbind("SUPER + SHIFT + ALT + code:12")
+hl.unbind("SUPER + SHIFT + ALT + code:13")
+
+-- CTRL + SHIFT + H / L send the active window to the workspace on the left / right of this
+-- monitor, like CTRL + SHIFT + ALT + Z / C. Hyprland takes these keys first, so the Herdr
+-- desktop app no longer gets ctrl-shift-h (t3-chrome.bars) or ctrl-shift-l (layout.switch).
+o.bind("CTRL + SHIFT + H", "Send window to previous workspace", hl.dsp.window.move({ workspace = "m-1" }))
+o.bind("CTRL + SHIFT + L", "Send window to next workspace", hl.dsp.window.move({ workspace = "m+1" }))
+
+-- ALT + SPACE is push-to-talk, not Omarchy's dictation toggle. omarchy-dictation sends it to the
+-- default backend (Superwhisper). o.bind_hold stops on release even when Alt comes up first.
+-- Superwhisper's own hold and toggle shortcuts are off, so only this binding records.
+hl.unbind("ALT + SPACE")
+o.bind_hold("ALT + SPACE", "Start dictation (push-to-talk)", "omarchy-dictation start",
+  "Stop dictation (push-to-talk)", "omarchy-dictation stop")
