@@ -8,7 +8,8 @@ import qs.Ui
 
 // Mission Control for Hyprland: every workspace on the focused monitor as a
 // miniature desktop with live window thumbnails. Click a workspace or a window
-// to go there; arrows/hjkl and Return, or a number key, do the same.
+// to go there; arrows/hjkl and Return, or a number key, do the same. Drag a
+// window onto another workspace, or onto "+" for a new one, to move it there.
 Item {
   id: root
 
@@ -19,6 +20,9 @@ Item {
   property int selectedIndex: 0
   property var workspaceList: []
   property int revision: 0
+  // The window thumbnail being dragged (a windowsOn entry) and the card under it.
+  property var dragWindow: null
+  property int dropIndex: -1
 
   readonly property var monitor: Hyprland.focusedMonitor
   readonly property real monScale: monitor && monitor.scale > 0 ? monitor.scale : 1
@@ -132,17 +136,42 @@ Item {
     else Hyprland.dispatch("hl.dsp.focus({ workspace = \"" + entry.id + "\" })")
   }
 
-  function focusWindow(toplevel) {
+  // "0x…" for a toplevel, or "" when Hyprland gave no usable address.
+  function addressOf(toplevel) {
     var address = String(toplevel.address || "").trim()
     if (address && address.indexOf("0x") !== 0) address = "0x" + address
+    return /^0x[0-9a-f]+$/i.test(address) ? address : ""
+  }
+
+  function focusWindow(toplevel) {
+    var address = root.addressOf(toplevel)
     root.dismiss()
-    if (!/^0x[0-9a-f]+$/i.test(address)) {
+    if (!address) {
       if (toplevel.wayland) toplevel.wayland.activate()
       return
     }
     var target = "window = \"address:" + address + "\""
     Hyprland.dispatch("hl.dsp.focus({ " + target + " })")
     Hyprland.dispatch("hl.dsp.window.alter_zorder({ mode = \"top\", " + target + " })")
+  }
+
+  // Move a window to the workspace of a card without leaving the overview;
+  // the new workspace card makes an empty workspace for it.
+  function moveWindowTo(toplevel, index) {
+    var entry = root.workspaceList[index]
+    var address = root.addressOf(toplevel)
+    if (!entry || !address) return
+    if (!entry.isNew && toplevel.workspace && toplevel.workspace.id === entry.id) return
+    var workspace = entry.isNew ? "empty" : String(entry.id)
+    Hyprland.dispatch("hl.dsp.window.move({ workspace = \"" + workspace + "\", follow = false, window = \"address:" + address + "\" })")
+    refreshTimer.restart()
+  }
+
+  // The card index under a point of `item`, or -1.
+  function cardIndexAt(item, x, y) {
+    var point = item.mapToItem(grid, x, y)
+    var child = grid.childAt(point.x, point.y)
+    return child && child.entry !== undefined ? child.index : -1
   }
 
   function moveSelection(delta) {
@@ -157,6 +186,11 @@ Item {
     interval: 120
     repeat: false
     onTriggered: {
+      // A rebuild makes new thumbnails, which would drop the one being dragged.
+      if (root.dragWindow) {
+        refreshTimer.restart()
+        return
+      }
       Hyprland.refreshWorkspaces()
       Hyprland.refreshToplevels()
       root.rebuild()
@@ -287,6 +321,7 @@ Item {
                 y: (modelData.y - root.monY) * root.cardScale
                 width: modelData.w * root.cardScale
                 height: modelData.h * root.cardScale
+                opacity: root.dragWindow && root.dragWindow.toplevel === modelData.toplevel ? 0.35 : 1
 
                 Rectangle {
                   anchors.fill: parent
@@ -329,13 +364,65 @@ Item {
                   id: windowArea
                   anchors.fill: parent
                   hoverEnabled: true
-                  cursorShape: Qt.PointingHandCursor
-                  onPositionChanged: function(mouse) {
-                    if (pointerGate.moved(windowArea, mouse)) root.selectedIndex = card.index
+                  preventStealing: true
+                  cursorShape: root.dragWindow ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+
+                  property real pressX: 0
+                  property real pressY: 0
+                  property bool dragged: false
+
+                  function endDrag() {
+                    root.dragWindow = null
+                    root.dropIndex = -1
                   }
-                  onClicked: root.focusWindow(thumb.modelData.toplevel)
+
+                  onPressed: function(mouse) {
+                    pressX = mouse.x
+                    pressY = mouse.y
+                    dragged = false
+                  }
+                  onPositionChanged: function(mouse) {
+                    if (!pressed) {
+                      if (pointerGate.moved(windowArea, mouse)) root.selectedIndex = card.index
+                      return
+                    }
+                    if (!dragged) {
+                      if (Math.hypot(mouse.x - pressX, mouse.y - pressY) < Style.space(6)) return
+                      dragged = true
+                      dragProxy.width = thumb.width
+                      dragProxy.height = thumb.height
+                      dragProxy.grabX = pressX
+                      dragProxy.grabY = pressY
+                      root.dragWindow = thumb.modelData
+                    }
+                    var point = windowArea.mapToItem(dragLayer, mouse.x, mouse.y)
+                    dragProxy.x = point.x - dragProxy.grabX
+                    dragProxy.y = point.y - dragProxy.grabY
+                    root.dropIndex = root.cardIndexAt(windowArea, mouse.x, mouse.y)
+                    if (root.dropIndex >= 0) root.selectedIndex = root.dropIndex
+                  }
+                  onReleased: function(mouse) {
+                    if (!dragged) return
+                    if (root.dropIndex >= 0) root.moveWindowTo(thumb.modelData.toplevel, root.dropIndex)
+                    endDrag()
+                  }
+                  onCanceled: {
+                    dragged = false
+                    endDrag()
+                  }
+                  onClicked: {
+                    if (!dragged) root.focusWindow(thumb.modelData.toplevel)
+                  }
                 }
               }
+            }
+
+            // Shows where a dragged window will go.
+            Rectangle {
+              anchors.fill: parent
+              radius: parent.radius
+              color: Qt.alpha(root.accent, 0.15)
+              visible: root.dragWindow !== null && root.dropIndex === card.index
             }
           }
 
@@ -353,6 +440,41 @@ Item {
             font.pixelSize: Style.font.title
             font.bold: card.isCurrent
           }
+        }
+      }
+    }
+
+    // The dragged window follows the pointer above every card, unclipped.
+    Item {
+      id: dragLayer
+      anchors.fill: parent
+
+      Item {
+        id: dragProxy
+        property real grabX: 0
+        property real grabY: 0
+        visible: root.dragWindow !== null
+        z: 1
+
+        Rectangle {
+          anchors.fill: parent
+          color: Qt.alpha(root.foreground, 0.08)
+          visible: !proxyShot.hasContent
+        }
+
+        ScreencopyView {
+          id: proxyShot
+          anchors.fill: parent
+          captureSource: root.dragWindow ? root.dragWindow.toplevel.wayland : null
+          live: root.dragWindow !== null
+          paintCursor: false
+        }
+
+        Rectangle {
+          anchors.fill: parent
+          color: "transparent"
+          border.width: Math.max(2, Style.space(2))
+          border.color: root.accent
         }
       }
     }
