@@ -9,7 +9,7 @@ local win = os.getenv("HOME") .. "/.config/hypr/scripts/yabai-window.sh"
 
 -- layout bsp + auto_balance on: the "balanced" Lua layout (hypr/balanced.lua) keeps every
 -- tiled window the same size. Registered before it is named below.
-require("hypr.balanced")
+local balanced = require("hypr.balanced")
 
 ------------------------------------------------------------------------------
 -- yabairc
@@ -44,6 +44,16 @@ hl.config({
 
 -- mouse_modifier fn: fn can't be a modifier on Linux, so Omarchy's SUPER + drag (move)
 -- and SUPER + right-drag (resize) stay as they are.
+-- On balanced workspaces Hyprland can't resize a tiled window itself, so these
+-- move the balanced splits too: SUPER + right-drag a window (the edges nearest
+-- the cursor), or drag the gap between two windows. Both binds are
+-- non-consuming: Omarchy's resize and clicks in apps still get the press.
+local function drag_bind(keys, description, mode)
+  hl.bind(keys, function() balanced.drag_start(mode) end, { description = description, non_consuming = true })
+  hl.bind(keys, balanced.drag_stop, { release = true, transparent = true, ignore_mods = true, non_consuming = true })
+end
+drag_bind("SUPER + mouse:273", "Resize balanced split (drag)", "window")
+drag_bind("mouse:272", "Resize balanced split (drag the gap)", "border")
 
 ------------------------------------------------------------------------------
 -- skhdrc
