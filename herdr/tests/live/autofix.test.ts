@@ -199,6 +199,7 @@ test(
 		expect(t).toContain("Merge conflicts:");
 		expect(t).toContain("`git merge origin/<base>`");
 		expect(t).toContain("Compass Code Review");
+		expect(t).toContain("The only pull request comments you post are the two in steps 4 and 9.");
 		// Its pull request closes, so the tests below start with no pane, no record and no messages.
 		await poll([]);
 		expect(await paneTerminals(0)).toEqual([]);
@@ -223,6 +224,38 @@ test(
 		expect(t).toContain("review comments that other tools (bots) left on the head commit");
 		expect(t).not.toContain("Compass Code Review");
 		expect(t).not.toContain("semgrep-cloud-platform/scan");
+		// Its pull request closes, so the tests below start with no pane, no record and no messages.
+		await poll([]);
+		expect(await paneTerminals(0)).toEqual([]);
+		pi.sent.length = 0;
+		clonedTo.length = 0;
+	},
+	LONG,
+);
+
+test(
+	"a move to ready in a repo listed in no-compass waits for Semgrep only and never asks Compass for a review",
+	async () => {
+		const list = path.join(sb.home, ".config/herdr-pr-autofix/no-compass");
+		fs.mkdirSync(path.dirname(list), { recursive: true });
+		// Case does not count, and a comment line is skipped.
+		fs.writeFileSync(list, "# Semgrep, no Compass\nExample/Infra\n");
+		try {
+			await poll([pr("infra", 9, true)]);
+			await poll([pr("infra", 9, false)]);
+			expect(sent("herdr-pr-autofix")[0]).toContain("result: started");
+			const t = taskOf(recordOf(9)!.terminal!);
+			expect(t).toContain("Fix the Semgrep findings on");
+			expect(t).toContain("Keep going until Semgrep has no findings on the head commit.");
+			expect(t).toContain("semgrep-cloud-platform/scan");
+			expect(t).toContain("this repo has no Compass review");
+			expect(t).not.toContain("Compass Code Review");
+			expect(t).not.toContain("whose whole body is `/compass-review`");
+			expect(t).toContain("The only pull request comment you post is the one in step 7.");
+			expect(t).toContain("7. A finding you cannot fix");
+		} finally {
+			fs.rmSync(list);
+		}
 		// Its pull request closes, so the tests below start with no pane, no record and no messages.
 		await poll([]);
 		expect(await paneTerminals(0)).toEqual([]);
