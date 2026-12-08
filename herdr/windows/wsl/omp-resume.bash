@@ -1,6 +1,10 @@
 # Herdr in WSL: each terminal keeps its own omp session. Sourced from ~/.bashrc;
 # saved in dotfiles (herdr/windows/wsl/omp-resume.bash).
 
+# In Herdr, omp resizes in place by default and keeps old replies at the old width.
+# 0 makes a width change redraw the whole transcript at the new width.
+export PI_TUI_RESIZE_IN_PLACE=0
+
 # Herdr: each terminal keeps its own omp session (breadcrumb written by
 # ~/.omp/agent/extensions/herdr-resume.ts). Sets _herdr_omp=(session state) when this
 # terminal has one; created_ms must match, so a reused address never does.

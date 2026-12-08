@@ -26,9 +26,11 @@ require("hypr.yabai") -- yabai/skhd window management port
 | `omarchy/hypr/bindings.lua` | `~/.config/hypr/bindings.lua` |
 | `omarchy/hypr/scripts/*.sh` | `~/.config/hypr/scripts/` |
 | `omarchy/plugins/jay.overview/` | `~/.config/omarchy/plugins/jay.overview` (enabled for you) |
+| `omarchy/plugins/jay.lock/` | `~/.config/omarchy/plugins/jay.lock` (enabled for you, in place of `omarchy.lock`) |
 | `dotfiles/omp/config.yml` | `~/.omp/agent/config.yml` |
 | `dotfiles/omp/themes/*.json` | `~/.omp/agent/themes/` |
 | `dotfiles/omp/extensions/*` | `~/.omp/agent/extensions/` |
+| `herdr/orchestrator/.omp/extensions/herdr-reload.ts` | `~/.omp/agent/extensions/herdr-reload.ts` (`/reload` in every omp session) |
 | `dotfiles/omp/skills/*/` | `~/.omp/agent/skills/` (a skill already there is left alone) |
 
 - `yabai.lua` ports `.desktop_yabai` and `.skhdrc` (cmd → Super, alt → Alt, ctrl → Ctrl).
@@ -40,6 +42,7 @@ require("hypr.yabai") -- yabai/skhd window management port
   - `Super + W` closes the tab, or the window in apps without tabs.
   - `Super + D` opens the overview.
 - `jay.overview` is a workspace overview like Mission Control. After editing it, run `omarchy restart shell`.
+- `jay.lock` is a clone of Omarchy's lock screen. With stay-awake on (`Super + Ctrl + I`), the lock screen keeps the display on. With stay-awake off, it blanks the display after 5 seconds, as Omarchy does. The clone does not get Omarchy's lock screen updates; to go back, run `omarchy plugin remove jay.lock` and `omarchy plugin enable omarchy.lock`.
 
 ## omp
 

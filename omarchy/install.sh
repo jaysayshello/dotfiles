@@ -25,6 +25,7 @@ link "$REPO/omarchy/hypr/scripts/yabai-window.sh" ~/.config/hypr/scripts/yabai-w
 link "$REPO/omarchy/hypr/scripts/workspace-balanced.sh" ~/.config/hypr/scripts/workspace-balanced.sh
 link "$REPO/omarchy/hypr/scripts/focus-pane-or-window.sh" ~/.config/hypr/scripts/focus-pane-or-window.sh
 link "$REPO/omarchy/plugins/jay.overview" ~/.config/omarchy/plugins/jay.overview
+link "$REPO/omarchy/plugins/jay.lock" ~/.config/omarchy/plugins/jay.lock
 
 # omp: same layout as install.sh on macOS. omp itself is the oh-my-pi pacman
 # package, so `omarchy update` updates it and there is no hourly update job.
@@ -40,6 +41,8 @@ fi
 link "$OMP/config.yml" ~/.omp/agent/config.yml
 for f in "$OMP"/themes/*.json; do link "$f" ~/.omp/agent/themes/"$(basename "$f")"; done
 for f in "$OMP"/extensions/*; do link "$f" ~/.omp/agent/extensions/"$(basename "$f")"; done
+# /reload restarts every idle omp session in the Herdr spaces, from any omp session (not only the orchestrator).
+link "$REPO/herdr/orchestrator/.omp/extensions/herdr-reload.ts" ~/.omp/agent/extensions/herdr-reload.ts
 # Only public skills live in the repo. A skill that already exists locally is left alone.
 for skill in "$OMP"/skills/*/; do
   target=~/.omp/agent/skills/$(basename "$skill")
@@ -55,4 +58,5 @@ done
 
 hyprctl reload >/dev/null && hyprctl configerrors
 omarchy plugin enable jay.overview >/dev/null
+omarchy plugin enable jay.lock >/dev/null
 echo "Linked. Run 'omarchy restart shell' if the overview plugin changed."
