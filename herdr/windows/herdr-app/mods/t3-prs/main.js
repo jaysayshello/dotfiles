@@ -44,7 +44,8 @@
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle, TextView } from "gpui-base";
-import { exec, theme, props, run, shared, spaces, focused, nextCommand, notify, openOverlay, closeOverlay } from "herdr";
+import * as fs from "fs/promises";
+import { exec, theme, props, run, shared, spaces, focused, nextCommand, notify, openOverlay, closeOverlay, appHome } from "herdr";
 import { checkCodeOwners } from "./owners.js";
 import { fetchComments, summarize } from "./comments.js";
 
@@ -79,7 +80,8 @@ function encodePs(script) {
 // Your open pull requests from every account gh is signed in to. The active account: only repos
 // it owns (`user:<you>`; an organization's IP allow list can refuse this machine). Each other
 // account (a work account, say): its pull requests in any repo it can see, organizations too.
-// The accounts come from `gh auth status`, so no account names live in this public repo.
+// The accounts come from `gh auth status`, so no account names live in this public repo. Orgs
+// listed in t3-prs.local.json (see skipOrgs) are left out of every account's lists.
 const QUERY = `query($q: String!, $m: String!) { search(query: $q, type: ISSUE, first: 50) {
   nodes { ... on PullRequest { number title isDraft url headRefOid baseRefName reviewDecision mergeable mergeStateStatus updatedAt author { login }
     repository { name nameWithOwner squashMergeAllowed mergeCommitAllowed rebaseMergeAllowed }
@@ -87,16 +89,36 @@ const QUERY = `query($q: String!, $m: String!) { search(query: $q, type: ISSUE, 
     commits(last: 1) { nodes { commit { statusCheckRollup { state } status { context(name: "atlantis/plan") { state } } } } } } } }
   merged: search(query: $m, type: ISSUE, first: 20) {
     nodes { ... on PullRequest { number title url mergedAt repository { name } } } } }`;
+
+// Orgs to leave out of the list, from t3-prs.local.json in the app folder: {"skipOrgs": ["org"]}.
+// The file stays on the computer, out of this public repo (work org names). Without it, or with
+// an empty list, the panel lists every pull request of each account.
+async function skipOrgs() {
+  try {
+    const list = JSON.parse(await fs.readFile(`${appHome()}/t3-prs.local.json`, "utf8")).skipOrgs;
+    return Array.isArray(list) ? list.filter((o) => typeof o === "string" && /^[A-Za-z0-9-]+$/.test(o)) : [];
+  } catch {
+    return [];
+  }
+}
+
+// The searches of every account signed in to gh. The logins are read again every 5 minutes
+// (`gh auth status` checks each token online) and kept in `cache` (the view's).
+const ACCOUNTS_EVERY = 5 * 60_000;
 let LOGIN = null;
-async function accounts() {
+async function accounts(cache) {
   LOGIN ??= (await gql("{ viewer { login } }")).viewer.login;
-  const r = await gh(["auth", "status", "--hostname", "github.com"]);
-  const others = [...`${r.stdout}\n${r.stderr}`.matchAll(/account ([A-Za-z0-9-]+)/g)].map((m) => m[1]).filter((a) => a !== LOGIN);
+  if (!cache.others || Date.now() - cache.at >= ACCOUNTS_EVERY) {
+    const r = await gh(["auth", "status", "--hostname", "github.com"]);
+    const others = [...`${r.stdout}\n${r.stderr}`.matchAll(/account ([A-Za-z0-9-]+)/g)].map((m) => m[1]).filter((a) => a !== LOGIN);
+    Object.assign(cache, { at: Date.now(), others: [...new Set(others)] });
+  }
+  const skip = (await skipOrgs()).map((o) => ` -org:${o}`).join("");
   return [
-    { account: null, q: `is:pr is:open archived:false author:${LOGIN} user:${LOGIN} sort:updated-desc`,
-      m: `is:pr is:merged archived:false author:${LOGIN} user:${LOGIN} sort:updated-desc` },
-    ...[...new Set(others)].map((a) => ({ account: a, q: `is:pr is:open archived:false author:${a} sort:updated-desc`,
-      m: `is:pr is:merged archived:false author:${a} sort:updated-desc` })),
+    { account: null, q: `is:pr is:open archived:false author:${LOGIN} user:${LOGIN} sort:updated-desc${skip}`,
+      m: `is:pr is:merged archived:false author:${LOGIN} user:${LOGIN} sort:updated-desc${skip}` },
+    ...cache.others.map((a) => ({ account: a, q: `is:pr is:open archived:false author:${a} sort:updated-desc${skip}`,
+      m: `is:pr is:merged archived:false author:${a} sort:updated-desc${skip}` })),
   ];
 }
 
@@ -318,6 +340,8 @@ export default class PullRequests extends View {
     // the middle of a poll never starts a second one for the same pull request.
     this.slot = limiter(AT_ONCE);
     this.read = sharedReads(gql);
+    // The logins signed in to gh, read again every 5 minutes (see accounts).
+    this.accounts = {};
     this.checking = new Set();
     this.seen = JSON.parse(localStorage.getItem("seen") ?? "{}");
     // The keyboard row: the key of an entry (see entries()) while this list holds the keyboard, and
@@ -777,28 +801,34 @@ export default class PullRequests extends View {
   }
 
   // A poll redraws only when something changed, so the CI spinners keep turning undisturbed.
-  // Only a click on refresh turns the refresh icon.
+  // Only a click on refresh turns the refresh icon. The accounts are read at once. An account
+  // whose read failed says so, and its rows stay as the last poll had them; the other accounts'
+  // pull requests still show. When every read fails, the lists stay as they were.
   async fetch(cx) {
     const before = JSON.stringify([this.prs, this.merged, this.error]);
     try {
+      const list = await accounts(this.accounts);
+      const results = await Promise.allSettled(list.map(({ account, q, m }) => gql(QUERY, { q, m }, account)));
+      const down = list.filter((_, i) => results[i].status === "rejected").map((a) => a.account);
+      if (down.length === list.length) throw results[0].reason;
+      const failed = list.flatMap(({ account }, i) => results[i].status === "rejected"
+        ? [`${account ?? LOGIN}: ${String(results[i].reason?.message ?? results[i].reason)}`] : []);
       const found = new Map();
       const merged = new Map();
-      const failed = [];
-      for (const { account, q, m } of await accounts()) {
-        try {
-          const data = await gql(QUERY, { q, m }, account);
-          for (const p of data.search.nodes.filter((p) => p?.url)) found.set(p.url, { ...p, account });
-          for (const p of data.merged.nodes.filter((p) => p?.url)) merged.set(p.url, { ...p, account });
-        } catch (e) {
-          failed.push(`${account ?? LOGIN}: ${String(e.message ?? e)}`);
-        }
-      }
+      list.forEach(({ account }, i) => {
+        if (results[i].status !== "fulfilled") return;
+        const data = results[i].value;
+        for (const p of data.search.nodes.filter((p) => p?.url)) if (!found.has(p.url)) found.set(p.url, { ...p, account });
+        for (const p of data.merged.nodes.filter((p) => p?.url)) if (!merged.has(p.url)) merged.set(p.url, { ...p, account });
+      });
+      const kept = (rows, seen) => (rows ?? []).filter((p) => down.includes(p.account ?? null) && !seen.has(p.url));
       this.merged = [...merged.values()]
         .map((p) => ({ number: p.number, title: p.title, url: p.url, repo: p.repository.name, mergedAt: p.mergedAt, account: p.account }))
+        .concat(kept(this.merged, merged))
         .sort((a, b) => Date.parse(b.mergedAt) - Date.parse(a.mergedAt))
         .slice(0, 20);
       // One list across the accounts, most recently updated first, as each search sorts.
-      this.prs = [...found.values()].sort((a, b) => (b.updatedAt > a.updatedAt ? 1 : -1)).map((p) => ({
+      this.prs = [...found.values()].map((p) => ({
         number: p.number,
         title: p.title,
         draft: this.pending.get(p.url)?.draft ?? p.isDraft,
@@ -817,9 +847,8 @@ export default class PullRequests extends View {
         ci: CI[p.commits.nodes[0]?.commit.statusCheckRollup?.state] ?? null,
         atlantis: atlantisOf(p.commits.nodes[0]?.commit),
         method: methodOf(p.repository),
-      }));
+      })).concat(kept(this.prs, found)).sort((a, b) => (b.updated > a.updated ? 1 : -1));
       this.fresh = true;
-      // An account that failed says so; the others' pull requests still show.
       this.error = failed.length ? failed.join("; ") : null;
     } catch (e) {
       this.error = String(e.message ?? e);
