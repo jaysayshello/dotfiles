@@ -27,6 +27,7 @@ require("hypr.yabai") -- yabai/skhd window management port
 | `omarchy/hypr/scripts/*.sh` | `~/.config/hypr/scripts/` |
 | `omarchy/plugins/jay.overview/` | `~/.config/omarchy/plugins/jay.overview` (enabled for you) |
 | `omarchy/plugins/jay.lock/` | `~/.config/omarchy/plugins/jay.lock` (enabled for you, in place of `omarchy.lock`) |
+| `omarchy/plugins/jay.dock/` | `~/.config/omarchy/plugins/jay.dock` (enabled for you, in place of `omarchy.dock`) |
 | `dotfiles/omp/config.yml` | `~/.omp/agent/config.yml` |
 | `dotfiles/omp/themes/*.json` | `~/.omp/agent/themes/` |
 | `dotfiles/omp/extensions/*` | `~/.omp/agent/extensions/` |
@@ -43,6 +44,7 @@ require("hypr.yabai") -- yabai/skhd window management port
   - `Super + D` opens the overview.
 - `jay.overview` is a workspace overview like Mission Control. After editing it, run `omarchy restart shell`.
 - `jay.lock` is a clone of Omarchy's lock screen. With stay-awake on (`Super + Ctrl + I`), the lock screen keeps the display on. With stay-awake off, it blanks the display after 5 seconds, as Omarchy does. The clone does not get Omarchy's lock screen updates; to go back, run `omarchy plugin remove jay.lock` and `omarchy plugin enable omarchy.lock`.
+- `jay.dock` is a clone of Omarchy's dock. Quit in an app's menu ends the app's process (SIGTERM, then SIGKILL after 2 seconds), not only its windows. An app that runs on after its last window closes, such as Slack in the tray, stays in the dock until its process ends. A process that also shows another app's windows, such as Chrome with web apps, is not ended. The clone does not get Omarchy's dock updates; to go back, run `omarchy plugin remove jay.dock` and `omarchy plugin enable omarchy.dock`.
 
 ## omp
 

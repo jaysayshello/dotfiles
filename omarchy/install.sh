@@ -26,6 +26,7 @@ link "$REPO/omarchy/hypr/scripts/workspace-balanced.sh" ~/.config/hypr/scripts/w
 link "$REPO/omarchy/hypr/scripts/focus-pane-or-window.sh" ~/.config/hypr/scripts/focus-pane-or-window.sh
 link "$REPO/omarchy/plugins/jay.overview" ~/.config/omarchy/plugins/jay.overview
 link "$REPO/omarchy/plugins/jay.lock" ~/.config/omarchy/plugins/jay.lock
+link "$REPO/omarchy/plugins/jay.dock" ~/.config/omarchy/plugins/jay.dock
 
 # omp: same layout as install.sh on macOS. omp itself is the oh-my-pi pacman
 # package, so `omarchy update` updates it and there is no hourly update job.
@@ -59,4 +60,5 @@ done
 hyprctl reload >/dev/null && hyprctl configerrors
 omarchy plugin enable jay.overview >/dev/null
 omarchy plugin enable jay.lock >/dev/null
+omarchy plugin enable jay.dock >/dev/null
 echo "Linked. Run 'omarchy restart shell' if the overview plugin changed."
