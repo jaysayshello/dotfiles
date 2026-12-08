@@ -4,6 +4,7 @@
 
 - Windows keys: `ctrl` or `alt` in place of `cmd`. New spaces open in WSL.
 - Pull requests panel keys: `ctrl-shift-g` moves the keyboard into the list (macOS uses `cmd-alt-p`). `ctrl-d`, `ctrl-a`, `Space` and the action keys work as on macOS. `f` asks for a fix agent only for a PR of gh's active account in WSL, because the orchestrator's fix agents watch only that account.
+- Pull requests panel accounts: every account signed in to gh in WSL shows its PRs (gh's active account only in repos it owns). The accounts are read again every 5 minutes. An account whose read fails keeps its last rows. To leave orgs out, list them in `%USERPROFILE%\.config\herdr-app\t3-prs.local.json` as `{"skipOrgs": ["<org>"]}`, as on Omarchy. That file stays on the computer, out of this repo.
 - Beads panel key: `ctrl-shift-i` (macOS uses `cmd-alt-b`). The sidebar footer also has a Show beads row.
 - Focus links: `install-windows.sh` registers `scripts/herdr-focus.ps1` for `herdr-focus://` links, for the current Windows user only (no admin). With omp in WSL, a link has the app's space id (`wsl/sp...`) and hc's terminal id (`t40`).
 - `balance-panes.ps1` in place of the shell script.

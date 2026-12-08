@@ -3,6 +3,8 @@
 // memory. A cx works as Herdr's does: a click's cx is dead once the click returns, and the poll
 // loop's cx lasts. Each test runs against both copies.
 import { beforeEach, describe, expect, test } from "bun:test";
+import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 import { type OpenPrNode, type PrFixture, prFixture } from "../bench/lib/fakegh.ts";
 import { command, type Cx, type ExecResult, find, host, loadMod, ModVm, nextIdle, nodeOf, resetHost } from "../bench/lib/modvm.ts";
@@ -595,5 +597,89 @@ describe("macOS copy with two gh accounts", () => {
 		expect(prs.find(p => p.url.includes("/personal/"))!.title).toBe("A new title");
 		expect(vm.mod.merged.length).toBe(2);
 		expect(vm.mod.error).toBe("work: IP allow list refused");
+	});
+});
+
+// The same two accounts on the Windows copy: it finds them with `gh viewer` and `gh auth status`,
+// and runs one search per account (the active one plain, the other with that account's token).
+// The login of gh's active account is the one the other tests' polls already read (bench-user).
+describe("Windows copy with two gh accounts", () => {
+	const Mod = COPIES[1].Mod;
+	let byAccount: Record<string, PrFixture | null>;
+	let searches: string[];
+	function twoAccounts() {
+		byAccount = { "bench-user": prFixture(1, 1, "bench-user"), work: prFixture(2, 1, "work") };
+		searches = [];
+		const started: { account: string; args: string[] }[] = [];
+		const search = (f: PrFixture | null, gh: string[]): ExecResult => {
+			searches.push(...gh.filter(a => a.startsWith("q=") || a.startsWith("m=")));
+			return f ? ok({ data: { search: { nodes: f.data.viewer.pullRequests.nodes }, merged: { nodes: f.data.viewer.merged.nodes } } })
+				: { code: 1, stdout: "", stderr: "IP allow list refused" };
+		};
+		host.exec = async (cmd, args) => {
+			if (cmd === "gh" && args[0] === "auth")
+				return { code: 0, stdout: "  ✓ Logged in to github.com account bench-user (keyring)\n  ✓ Logged in to github.com account work (keyring)", stderr: "" };
+			if (cmd === "gh" && args[0] === "api" && (args[3] ?? "").includes("search(query")) return search(byAccount["bench-user"], args);
+			if (cmd !== "sh") return answer(cmd, args);
+			// sh -c '<GH_TOKEN from gh auth token --user "$1">; exec gh "$@"' sh <account> <gh args...>
+			const account = args[3], gh = args.slice(4);
+			started.push({ account, args: gh });
+			if (gh[0] === "api" && (gh[3] ?? "").includes("search(query")) return search(byAccount[account], gh);
+			if (gh[0] === "pr") return ok("");
+			return { code: 1, stdout: "", stderr: "not in this test" };
+		};
+		return started;
+	}
+
+	test("both accounts' pull requests show, and a row's gh call runs as its account", async () => {
+		const started = twoAccounts();
+		const vm = new ModVm(Mod).init();
+		await vm.mod.load(vm.cx());
+		expect(vm.mod.prs.map((p: { url: string }) => p.url).sort()).toEqual([
+			"https://github.com/bench-user/repo-0/pull/1000",
+			"https://github.com/work/repo-0/pull/1000",
+			"https://github.com/work/repo-1/pull/1001",
+		]);
+		expect(vm.mod.merged.length).toBe(2);
+		expect(vm.mod.error).toBeNull();
+		await vm.mod.close("https://github.com/work/repo-1/pull/1001", vm.cx());
+		expect(started.filter(c => c.args[0] === "pr")).toEqual([
+			{ account: "work", args: ["pr", "close", "https://github.com/work/repo-1/pull/1001"] },
+		]);
+	});
+
+	test("an account whose read fails keeps its rows and says so; the other account's rows stay current", async () => {
+		twoAccounts();
+		const vm = new ModVm(Mod).init();
+		await vm.mod.load(vm.cx());
+		byAccount.work = null;
+		byAccount["bench-user"]!.data.viewer.pullRequests.nodes[0].title = "A new title";
+		await vm.mod.load(vm.cx(), true);
+		const prs = vm.mod.prs as { url: string; title: string }[];
+		expect(prs.map(p => p.url).sort()).toEqual([
+			"https://github.com/bench-user/repo-0/pull/1000",
+			"https://github.com/work/repo-0/pull/1000",
+			"https://github.com/work/repo-1/pull/1001",
+		]);
+		expect(prs.find(p => p.url.includes("/bench-user/"))!.title).toBe("A new title");
+		expect(vm.mod.merged.length).toBe(2);
+		expect(vm.mod.error).toBe("work: IP allow list refused");
+	});
+
+	test("orgs in t3-prs.local.json are left out of every account's searches", async () => {
+		twoAccounts();
+		const home = fs.mkdtempSync(path.join(os.tmpdir(), "t3-prs-home-"));
+		fs.writeFileSync(path.join(home, "t3-prs.local.json"), JSON.stringify({ skipOrgs: ["acme", "bad org"] }));
+		const was = process.env.HERDR_APP_HOME;
+		process.env.HERDR_APP_HOME = home;
+		try {
+			const vm = new ModVm(Mod).init();
+			await vm.mod.load(vm.cx());
+			expect(searches.length).toBe(4);
+			for (const s of searches) expect(s.endsWith("sort:updated-desc -org:acme")).toBe(true);
+		} finally {
+			process.env.HERDR_APP_HOME = was;
+			fs.rmSync(home, { recursive: true, force: true });
+		}
 	});
 });
