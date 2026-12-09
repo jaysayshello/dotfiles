@@ -20,18 +20,22 @@ if [ "$(printf '%s' "$active" | jq -r '.class // empty')" = herdr-app ]; then
     exit 0
   fi
 fi
-herdr_pid=""
+# One ps snapshot, then the breadth-first walk in awk. A pgrep per process cost about 8 ms each:
+# a Chrome window (40+ processes) took a third of a second before focus moved.
 pid=$(printf '%s' "$active" | jq -r '.pid // empty')
-queue=$pid
-while [ -n "$queue" ] && [ -z "$herdr_pid" ]; do
-  next=""
-  for p in $queue; do
-    if [ "$(cat "/proc/$p/comm" 2>/dev/null)" = herdr ]; then herdr_pid=$p; break; fi
-    next="$next $(pgrep -P "$p" | tr '\n' ' ')"
-  done
-  queue=${next# }
-  queue=${queue% }
-done
+herdr_pid=""
+[ -z "$pid" ] || herdr_pid=$(ps -e -o pid=,ppid=,comm= | awk -v root="$pid" '
+  { comm[$1] = $3; kids[$2] = kids[$2] " " $1 }
+  END {
+    q = root
+    while (q != "") {
+      n = split(q, a, " "); q = ""
+      for (i = 1; i <= n; i++) {
+        if (comm[a[i]] == "herdr") { print a[i]; exit }
+        q = q kids[a[i]]
+      }
+    }
+  }')
 
 if [ -n "$herdr_pid" ]; then
   # Talk to the same session as that client: its --session, else the default session.
