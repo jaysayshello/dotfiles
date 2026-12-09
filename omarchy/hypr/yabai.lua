@@ -75,6 +75,24 @@ o.bind("SHIFT + ALT + H", "Swap window west", hl.dsp.window.swap({ direction = "
 o.bind("SHIFT + ALT + J", "Swap window south", hl.dsp.window.swap({ direction = "d" }))
 o.bind("SHIFT + ALT + K", "Swap window north", hl.dsp.window.swap({ direction = "u" }))
 o.rebind("SHIFT + ALT + L", "Swap window east", hl.dsp.window.swap({ direction = "r" })) -- was: Copy URL from Web App
+-- Ctrl + H / L move the window one place left / right on its workspace (a swap with the
+-- neighbour). Takes those keys from apps: Backspace in terminals, the address bar in Chrome.
+-- The Herdr desktop app keeps them for its own pane swap (tmux-keys.swap-left/right).
+local function swap_or_send(key, direction)
+  return function()
+    local w = hl.get_active_window()
+    if w and w.class == "herdr-app" then
+      hl.dispatch(hl.dsp.send_key_state({ mods = "CTRL", key = key, state = "down" }))
+      hl.timer(function()
+        hl.dispatch(hl.dsp.send_key_state({ mods = "CTRL", key = key, state = "up" }))
+      end, { timeout = 50, type = "oneshot" })
+      return
+    end
+    hl.dispatch(hl.dsp.window.swap({ direction = direction }))
+  end
+end
+o.bind("CTRL + H", "Move window left on workspace", swap_or_send("H", "l"))
+o.bind("CTRL + L", "Move window right on workspace", swap_or_send("L", "r"))
 
 -- move (warp) window
 o.bind("CTRL + SHIFT + ALT + H", "Warp window west", hl.dsp.window.move({ direction = "l" }))
