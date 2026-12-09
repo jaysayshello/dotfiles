@@ -186,8 +186,11 @@ o.bind("SHIFT + ALT + F", "Toggle native fullscreen", hl.dsp.window.fullscreen({
 -- toggle window split type
 o.bind("ALT + E", "Toggle window split", hl.dsp.layout("togglesplit"))
 
--- float / unfloat window and center on screen (desktop size 2000x1500)
-o.rebind("SUPER + SHIFT + E", "Float and center window", win .. " center 2000 1500") -- was: Email
+-- float / unfloat window and center on screen (desktop size 2000x1500). Tiled again, it goes
+-- back to its old place on a balanced workspace (hypr/balanced.lua).
+o.rebind("SUPER + SHIFT + E", "Float and center window", function() -- was: Email
+  balanced.float_toggle(hl.get_active_window(), 2000, 1500)
+end)
 
 -- toggle sticky (Hyprland pins floating windows to every workspace)
 o.bind("ALT + S", "Toggle sticky (pin)", hl.dsp.window.pin())

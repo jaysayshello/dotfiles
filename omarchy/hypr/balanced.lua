@@ -23,6 +23,11 @@ local BORDER_GRAB = 20
 local state = {}
 -- The drag in progress: { workspace, axes = { { path, vertical, ratio, from } } }
 local drag = nil
+-- [workspace id] = window addresses in tiling order (first = left/top), from the last recalculate.
+local order_of = {}
+-- [window address] = { workspace, before = addresses of the windows before it, nearest first }:
+-- where a window was tiled before M.float_toggle floated it.
+local float_places = {}
 
 local function split(box, ratio)
   if box.w >= box.h then
@@ -176,6 +181,12 @@ end
 hl.layout.register("balanced", {
   recalculate = function(ctx)
     local targets = ctx.targets
+    local id = workspace_id(targets)
+    if id then
+      local order = {}
+      for i, target in ipairs(targets) do order[i] = target.window and target.window.address end
+      order_of[id] = order
+    end
     walk(1, #targets, ctx.area, ratios_of(targets), "", function(i, box) targets[i]:place(box) end)
   end,
 
@@ -240,6 +251,58 @@ function M.drag_stop()
   if not drag then return end
   drag = nil
   ticker:set_enabled(false)
+end
+
+-- Float the window at w x h, centered, or tile it again. Hyprland tiles an unfloated window
+-- last; on a balanced workspace it goes back after the nearest window that was before it and
+-- is still tiled there (first, if none is). Elsewhere it only floats and tiles.
+function M.float_toggle(window, w, h)
+  if not window then return end
+  local sel = "address:" .. window.address
+  local id = window.workspace and window.workspace.id
+  if not window.floating then
+    float_places[window.address] = nil
+    local order = id and order_of[id] or {}
+    for i, address in ipairs(order) do
+      if address == window.address then
+        local before = {}
+        for j = i - 1, 1, -1 do before[#before + 1] = order[j] end
+        float_places[address] = { workspace = id, before = before }
+      end
+    end
+    hl.dispatch(hl.dsp.window.float({ action = "enable", window = sel }))
+    hl.dispatch(hl.dsp.window.resize({ x = w, y = h, window = sel }))
+    hl.dispatch(hl.dsp.window.center({ window = sel }))
+    return
+  end
+
+  local place = float_places[window.address]
+  float_places[window.address] = nil
+  hl.dispatch(hl.dsp.window.float({ action = "disable", window = sel }))
+  if not place or place.workspace ~= id or not order_of[id] then return end
+
+  -- The tiled windows before this one came back: the last order, less windows gone since.
+  local tiled = {}
+  for _, other in ipairs(hl.get_workspace_windows(tostring(id)) or {}) do
+    if not other.floating and other.address ~= window.address then tiled[other.address] = true end
+  end
+  local order = {}
+  for _, address in ipairs(order_of[id]) do
+    if tiled[address] then order[#order + 1] = address end
+  end
+  local position = {}
+  for i, address in ipairs(order) do position[address] = i end
+  local target = 1
+  for _, address in ipairs(place.before) do
+    if position[address] then
+      target = position[address] + 1
+      break
+    end
+  end
+  -- It is last (#order + 1): swap it left past each window until it is at target.
+  for i = #order, target, -1 do
+    hl.dispatch(hl.dsp.window.swap({ window = sel, other = "address:" .. order[i] }))
+  end
 end
 
 return M

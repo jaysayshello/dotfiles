@@ -3,7 +3,6 @@
 #
 #   yabai-window.sh grid ROWS:COLS:X:Y:W:H   float the active window and place it on a grid of the
 #                                            usable area (screen minus bar and outer gaps), like yabai --grid
-#   yabai-window.sh center W H               toggle float; when it becomes floating, size it W x H and center it
 #   yabai-window.sh pip                      toggle picture-in-picture: float + pin + grid 5:5:4:0:1:1
 
 set -euo pipefail
@@ -56,15 +55,6 @@ case ${1:-} in
   grid)
     grid "$2"
     ;;
-  center)
-    if [[ $floating == true ]]; then
-      dsp "hl.dsp.window.float({ action = \"disable\", $sel })"
-    else
-      float_on
-      dsp "hl.dsp.window.resize({ x = ${2:-2000}, y = ${3:-1500}, $sel })"
-      dsp "hl.dsp.window.center({ $sel })"
-    fi
-    ;;
   pip)
     if [[ $pinned == true ]]; then
       dsp "hl.dsp.window.pin({ $sel })"
@@ -74,7 +64,7 @@ case ${1:-} in
     fi
     ;;
   *)
-    echo "usage: $0 grid ROWS:COLS:X:Y:W:H | center W H | pip" >&2
+    echo "usage: $0 grid ROWS:COLS:X:Y:W:H | pip" >&2
     exit 1
     ;;
 esac
