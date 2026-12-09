@@ -69,6 +69,7 @@ The same window-management binds on Omarchy, using Hyprland instead of yabai:
 
 - `omarchy/hypr/yabai.lua` ports `.desktop_yabai` and `.skhdrc` (cmd → Super, alt → Alt, ctrl → Ctrl)
 - `omarchy/hypr/balanced.lua` is a tiling layout that keeps every window the same size (yabai's `auto_balance on`)
+- `omarchy/hypr/apps.lua` opens Discord again on the workspace it was last on (it closes to the tray)
 - `omarchy/hypr/bindings.lua` holds personal extras: `Ctrl + a/d` focus (Herdr panes first, then windows), `Super + Q/E` previous/next workspace, `Super + T` new browser tab, `Super + N` new browser window, `Super + W` closes the tab (or the window, in apps without tabs), `Super + D` opens the overview
 - `omarchy/plugins/jay.overview/` is a Mission Control-style workspace overview (shell plugin)
 

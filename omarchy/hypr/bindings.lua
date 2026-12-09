@@ -118,3 +118,6 @@ o.bind("CTRL + SHIFT + L", "Send window to next workspace", hl.dsp.window.move({
 hl.unbind("ALT + SPACE")
 o.bind_hold("ALT + SPACE", "Start dictation (push-to-talk)", "omarchy-dictation start",
   "Stop dictation (push-to-talk)", "omarchy-dictation stop")
+
+-- Discord opens again on the workspace it was last on (hypr/apps.lua).
+require("hypr.apps")

@@ -23,6 +23,7 @@ require("hypr.yabai") -- yabai/skhd window management port
 |-----------|-----------|
 | `omarchy/hypr/yabai.lua` | `~/.config/hypr/yabai.lua` |
 | `omarchy/hypr/balanced.lua` | `~/.config/hypr/balanced.lua` |
+| `omarchy/hypr/apps.lua` | `~/.config/hypr/apps.lua` |
 | `omarchy/hypr/bindings.lua` | `~/.config/hypr/bindings.lua` |
 | `omarchy/hypr/scripts/*.sh` | `~/.config/hypr/scripts/` |
 | `omarchy/plugins/jay.overview/` | `~/.config/omarchy/plugins/jay.overview` (enabled for you) |
@@ -36,6 +37,7 @@ require("hypr.yabai") -- yabai/skhd window management port
 
 - `yabai.lua` ports `.desktop_yabai` and `.skhdrc` (cmd → Super, alt → Alt, ctrl → Ctrl).
 - `balanced.lua` is a tiling layout that keeps every window the same size, like yabai's `auto_balance on`.
+- `apps.lua` opens Discord again on the workspace it was last on, and goes there. Discord closes to the tray, so the dock opens a new window, which Hyprland otherwise puts on the workspace in front of you.
 - `bindings.lua` has personal extras:
   - `Ctrl + A/D` moves focus between Herdr panes first, then between windows.
   - `Super + Q/E` goes to the previous/next workspace.
