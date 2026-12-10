@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.ubika.serve-sim</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/zsh</string>
+		<string>-lc</string>
+		<string>SERVE_SIM_AUTH_TOKEN="$(cat ~/.config/serve-sim/preview-token)" exec npx -y serve-sim@0.1.49 --port 3200 --fit</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>10</integer>
+	<key>StandardErrorPath</key>
+	<string>__HOME__/.local/share/serve-sim/serve-sim.log</string>
+	<key>StandardOutPath</key>
+	<string>__HOME__/.local/share/serve-sim/serve-sim.log</string>
+</dict>
+</plist>
