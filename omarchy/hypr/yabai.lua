@@ -203,6 +203,12 @@ o.bind("ALT + P", "Picture in picture", win .. " pip")
 -- change layout of desktop
 o.bind("CTRL + ALT + A", "Workspace layout: bsp (balanced)", os.getenv("HOME") .. "/.config/hypr/scripts/workspace-balanced.sh")
 o.bind("CTRL + ALT + D", "Workspace layout: float", "omarchy-hyprland-workspace-layout-toggle floating")
+-- SUPER + L toggles scrolling, where a window made wider pushes the others off the screen,
+-- on and off; off is balanced (was: Cycle workspace layout through dwindle, floating and
+-- scrolling, and SUPER + ALT + L back through them).
+local scrolling_toggle = os.getenv("HOME") .. "/.config/hypr/scripts/workspace-scrolling-toggle.sh"
+o.rebind("SUPER + L", "Toggle scrolling layout", scrolling_toggle)
+o.rebind("SUPER + ALT + L", "Toggle scrolling layout", scrolling_toggle)
 
 -- toggle window fade
 o.bind("ALT + Q", "Toggle window transparency", "omarchy-hyprland-window-transparency-toggle")

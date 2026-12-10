@@ -24,6 +24,7 @@ link "$REPO/omarchy/hypr/apps.lua" ~/.config/hypr/apps.lua
 link "$REPO/omarchy/hypr/workspaces.lua" ~/.config/hypr/workspaces.lua
 link "$REPO/omarchy/hypr/bindings.lua" ~/.config/hypr/bindings.lua
 link "$REPO/omarchy/hypr/scripts/yabai-window.sh" ~/.config/hypr/scripts/yabai-window.sh
+link "$REPO/omarchy/hypr/scripts/workspace-scrolling-toggle.sh" ~/.config/hypr/scripts/workspace-scrolling-toggle.sh
 link "$REPO/omarchy/hypr/scripts/workspace-balanced.sh" ~/.config/hypr/scripts/workspace-balanced.sh
 link "$REPO/omarchy/hypr/scripts/focus-pane-or-window.sh" ~/.config/hypr/scripts/focus-pane-or-window.sh
 link "$REPO/omarchy/plugins/jay.overview" ~/.config/omarchy/plugins/jay.overview
