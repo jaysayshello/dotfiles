@@ -6,6 +6,8 @@
 set -euo pipefail
 
 [ "$(uname -s)" = Darwin ] || { echo "Run this on the Mac." >&2; exit 1; }
+# An SSH command gets no login shell, so Homebrew and Tailscale (/usr/local/bin) are not on PATH.
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 here=$(cd "$(dirname "$0")/.." && pwd)
 agents="$HOME/Library/LaunchAgents"
 share="$HOME/.local/share/serve-sim"

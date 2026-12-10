@@ -4,6 +4,8 @@
 set -uo pipefail
 
 [ "$(uname -s)" = Darwin ] || { echo "Run this on the Mac (ssh ubika-ios)." >&2; exit 1; }
+# An SSH command gets no login shell, so Homebrew and Tailscale (/usr/local/bin) are not on PATH.
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 fix=0; [ "${1:-}" = --fix ] && fix=1
 uid=$(id -u)
 token_file="$HOME/.config/serve-sim/preview-token"
