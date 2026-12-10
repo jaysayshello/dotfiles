@@ -98,6 +98,16 @@ o.bind("SUPER + N", "New browser window", function()
   end
 end)
 
+-- SUPER + SHIFT + R reloads the page without the cache, like Cmd+Shift+R on macOS: Ctrl+Shift+R
+-- in the browser. Elsewhere it does nothing.
+o.bind("SUPER + SHIFT + R", "Reload page without cache", function()
+  local window = hl.get_active_window()
+  if not window then return end
+  if class_matches((window.class or ""):lower(), tabbed_browsers) then
+    send_key("CTRL SHIFT", "R")
+  end
+end)
+
 -- SUPER + SHIFT + 3 snips a region (was: Move window to workspace 3). code:12 is the 3 key.
 o.rebind("SUPER + SHIFT + code:12", "Screenshot region", "omarchy-capture-screenshot region")
 -- Not needed: SUPER + SHIFT + 4 (move window to workspace 4) and

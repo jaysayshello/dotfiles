@@ -1,0 +1,207 @@
+#!/bin/bash
+# Focus mode: points distracting sites at a local splash page that says you are
+# in focus mode. Usage: focus-mode block | unblock | status, or the `block` and
+# `unblock` links to this script, which act by their name.
+#
+# /etc/hosts sends the sites to 127.0.0.2, where splash-server.py answers over
+# HTTP and HTTPS (Caddy already owns 127.0.0.1:80). The HTTPS certificate comes
+# from a local CA that Chrome trusts through its NSS database. Name constraints
+# let that CA sign only for the blocked sites, and its key is deleted as soon as
+# the certificate is signed, so it can never sign anything else.
+set -euo pipefail
+
+SITES=(instagram.com linkedin.com)
+# /etc/hosts has no wildcards, so each subdomain to block is listed.
+HOSTNAMES=(
+  instagram.com www.instagram.com m.instagram.com l.instagram.com
+  linkedin.com www.linkedin.com m.linkedin.com ca.linkedin.com
+)
+ADDRESS=127.0.0.2
+SERVICE=focus-mode-splash
+CA_NAME="Focus mode local CA"
+MARK_BEGIN="# focus-mode begin"
+MARK_END="# focus-mode end"
+
+SELF=$(readlink -f "$0")
+DIR=$(dirname "$SELF")
+
+die() {
+  echo "focus-mode: $*" >&2
+  exit 1
+}
+
+state_dir() { echo "$1/.local/share/focus-mode"; }
+
+# Chrome reads the XDG database when it exists, else the legacy one.
+nss_db() {
+  local xdg=${XDG_DATA_HOME:-$HOME/.local/share}/pki/nssdb
+  if [ -d "$xdg" ]; then
+    echo "$xdg"
+  else
+    mkdir -p "$HOME/.pki/nssdb"
+    [ -f "$HOME/.pki/nssdb/cert9.db" ] || certutil -N -d "sql:$HOME/.pki/nssdb" --empty-password
+    echo "$HOME/.pki/nssdb"
+  fi
+}
+
+certificate_ok() {
+  local cert=$1 db=$2 sans site
+  [ -f "$cert" ] || return 1
+  openssl x509 -checkend $((30 * 86400)) -noout -in "$cert" >/dev/null || return 1
+  certutil -L -d "sql:$db" -n "$CA_NAME" >/dev/null 2>&1 || return 1
+  sans=$(openssl x509 -noout -ext subjectAltName -in "$cert")
+  for site in "${SITES[@]}"; do
+    [[ $sans == *"DNS:$site,"* || $sans == *"DNS:$site" ]] || return 1
+  done
+}
+
+# A fresh CA and certificate whenever the certificate is missing, near expiry,
+# or does not cover every site. The CA's key never leaves a temporary folder.
+ensure_certificate() {
+  local state db tmp constraints="" sans="" site
+  state=$(state_dir "$HOME")
+  db=$(nss_db)
+  certificate_ok "$state/cert.pem" "$db" && return
+
+  for site in "${SITES[@]}"; do
+    constraints+="permitted;DNS:$site,"
+    sans+="DNS:$site,DNS:*.$site,"
+  done
+  # Global, so the trap still sees it after the function returns.
+  TMP_DIR=$(mktemp -d)
+  trap 'rm -rf "${TMP_DIR:-}"' EXIT
+  local tmp=$TMP_DIR
+
+  openssl req -x509 -new -noenc -newkey ec -pkeyopt ec_paramgen_curve:P-256 \
+    -keyout "$tmp/ca.key" -out "$tmp/ca.pem" -days 398 -subj "/CN=$CA_NAME" \
+    -addext "basicConstraints=critical,CA:TRUE,pathlen:0" \
+    -addext "keyUsage=critical,keyCertSign,cRLSign" \
+    -addext "nameConstraints=critical,${constraints%,}" 2>/dev/null
+  openssl req -new -noenc -newkey ec -pkeyopt ec_paramgen_curve:P-256 \
+    -keyout "$tmp/key.pem" -out "$tmp/req.csr" -subj "/CN=Focus mode" 2>/dev/null
+  printf 'subjectAltName=%s\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=serverAuth\n' \
+    "${sans%,}" >"$tmp/ext"
+  openssl x509 -req -in "$tmp/req.csr" -CA "$tmp/ca.pem" -CAkey "$tmp/ca.key" \
+    -set_serial "0x1$(openssl rand -hex 15)" -days 397 -extfile "$tmp/ext" \
+    -out "$tmp/cert.pem" 2>/dev/null
+
+  while certutil -L -d "sql:$db" -n "$CA_NAME" >/dev/null 2>&1; do
+    certutil -D -d "sql:$db" -n "$CA_NAME"
+  done
+  certutil -A -d "sql:$db" -n "$CA_NAME" -t "C,," -i "$tmp/ca.pem"
+
+  install -d -m 700 "$state"
+  install -m 600 "$tmp/key.pem" "$state/key.pem"
+  install -m 644 "$tmp/cert.pem" "$state/cert.pem"
+  install -m 644 "$tmp/ca.pem" "$state/ca.pem"
+  rm -rf "$tmp"
+}
+
+# The root part runs once per call: sudo in a terminal, else a polkit dialog.
+as_root() {
+  if [ -t 0 ]; then
+    sudo "$SELF" _root "$@"
+  else
+    command -v omarchy-shell >/dev/null &&
+      omarchy-shell -q omarchy.polkit expect "$SELF _root $*" "Focus mode needs to change /etc/hosts"
+    pkexec "$SELF" _root "$@"
+  fi
+}
+
+hosts_remove() { sed -i "/^$MARK_BEGIN\$/,/^$MARK_END\$/d" /etc/hosts; }
+
+write_unit() {
+  local user=$1 home=$2 state unit
+  state=$(state_dir "$home")
+  unit=/etc/systemd/system/$SERVICE.service
+  cat >"$unit.new" <<EOF
+[Unit]
+Description=Focus mode splash page for blocked sites
+After=network.target
+
+[Service]
+User=$user
+ExecStart=/usr/bin/python3 "$DIR/splash-server.py" $ADDRESS "$state/cert.pem" "$state/key.pem" "$home/.local/state/omarchy/current/theme/colors.toml"
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+EOF
+  if cmp -s "$unit.new" "$unit"; then
+    rm "$unit.new"
+  else
+    mv "$unit.new" "$unit"
+    systemctl daemon-reload
+  fi
+}
+
+root_main() {
+  [ "$(id -u)" = 0 ] || die "_root must run as root"
+  local user=${SUDO_USER:-} home ips=()
+  [ -n "$user" ] || user=$(id -nu "${PKEXEC_UID:?run through sudo or pkexec}")
+  home=$(getent passwd "$user" | cut -d: -f6)
+
+  case ${1:-} in
+  block)
+    # The sites' current addresses, to end connections that are already open.
+    if ! grep -qx "$MARK_BEGIN" /etc/hosts; then
+      mapfile -t ips < <(getent ahosts "${HOSTNAMES[@]}" | awk '{print $1}' | sort -u)
+    fi
+    write_unit "$user" "$home"
+    systemctl enable --quiet "$SERVICE"
+    systemctl restart "$SERVICE"
+    hosts_remove
+    {
+      echo "$MARK_BEGIN"
+      echo "$ADDRESS ${HOSTNAMES[*]}"
+      echo "$MARK_END"
+    } >>/etc/hosts
+    for ip in "${ips[@]}"; do
+      [[ $ip == 127.* || $ip == ::1 ]] || ss -K dst "$ip" >/dev/null 2>&1 || true
+    done
+    ;;
+  unblock)
+    hosts_remove
+    systemctl disable --now --quiet "$SERVICE" 2>/dev/null || true
+    ;;
+  *) die "unknown root action: ${1:-}" ;;
+  esac
+}
+
+# Called through the `block` or `unblock` link, the name is the action.
+case $(basename "$0") in
+block | unblock) set -- "$(basename "$0")" ;;
+esac
+
+case ${1:-} in
+block)
+  ensure_certificate
+  as_root block
+  echo "Focus mode is on. Blocked: ${SITES[*]}"
+  ;;
+unblock)
+  as_root unblock
+  echo "Focus mode is off."
+  ;;
+status)
+  if grep -qx "$MARK_BEGIN" /etc/hosts; then
+    echo "Focus mode is on. Blocked: ${SITES[*]}"
+  else
+    echo "Focus mode is off."
+  fi
+  ;;
+_root)
+  shift
+  root_main "$@"
+  ;;
+*)
+  echo "Usage: focus-mode block | unblock | status" >&2
+  exit 2
+  ;;
+esac

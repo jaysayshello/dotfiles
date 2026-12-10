@@ -1,0 +1,12 @@
+[Unit]
+Description=Restart a USB microphone stream that comes back silent after a USB reconnect (KVM switch)
+After=pipewire-pulse.service wireplumber.service
+BindsTo=pipewire-pulse.service
+
+[Service]
+ExecStart=%h/.local/bin/usb-mic-watch
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=pipewire-pulse.service

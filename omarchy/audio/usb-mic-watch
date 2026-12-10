@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# usb-mic-watch: restart a USB microphone stream that comes back silent after a USB reconnect.
+#
+# After a KVM switch, the Elgato Wave XLR comes back as a new PipeWire source and its
+# capture stream reports Running, but the ALSA hardware pointer never moves: every app
+# records silence until the stream is stopped and started again (an app restart, or a
+# second KVM switch). This watches PipeWire for new USB inputs; when one is open but
+# its hardware pointer stands still, it suspends and resumes that source. Apps keep
+# their streams and get audio again. A stream that delivers audio is left alone.
+#
+# Runs as the user service usb-mic-watch.service (omarchy/audio/usb-mic-watch.service).
+set -u
+
+log() { echo "$*"; }
+
+# Prints "running" (pointer moves), "stalled" (open, pointer still) or "idle" (closed or gone).
+stream_state() {
+  local card=$1 dev=$2 status=/proc/asound/card$1/pcm$2c/sub0/status p1 p2
+  p1=$(awk '/^hw_ptr/ {print $3}' "$status" 2>/dev/null)
+  [ -n "$p1" ] || { echo idle; return; }
+  sleep 0.5
+  p2=$(awk '/^hw_ptr/ {print $3}' "$status" 2>/dev/null)
+  [ -n "$p2" ] || { echo idle; return; }
+  [ "$p1" != "$p2" ] && echo running || echo stalled
+}
+
+# The ALSA card and device of a source, by PipeWire source name: "card dev", or nothing.
+alsa_of() {
+  pactl -f json list sources 2>/dev/null | jq -r --arg n "$1" \
+    '.[] | select(.name == $n) | "\(.properties["alsa.card"] // "") \(.properties["alsa.device"] // "0")"'
+}
+
+# Watch one source for about 20 s after it appears; restart its stream while it is stalled.
+check() {
+  local name=$1 card dev state stalls=0 kicks=0
+  for _ in $(seq 20); do
+    read -r card dev <<<"$(alsa_of "$name")"
+    [ -n "${card:-}" ] || return 0              # gone again (KVM switched away)
+    state=$(stream_state "$card" "$dev")
+    case $state in
+      running) [ "$kicks" -eq 0 ] || log "$name: audio again after $kicks restart(s)"; return 0 ;;
+      idle) stalls=0 ;;                         # nobody records yet; wait for a client
+      stalled)
+        stalls=$((stalls + 1))
+        if [ "$stalls" -ge 2 ]; then
+          [ "$kicks" -lt 3 ] || { log "$name: still silent after 3 restarts; giving up"; return 1; }
+          kicks=$((kicks + 1)); stalls=0
+          log "$name: stream open but silent; restarting it ($kicks)"
+          pactl suspend-source "$name" 1 && sleep 0.5 && pactl suspend-source "$name" 0
+        fi
+        ;;
+    esac
+    sleep 0.5
+  done
+}
+
+usb_inputs() { pactl list short sources 2>/dev/null | awk '$2 ~ /^alsa_input\.usb-/ {print $1, $2}'; }
+
+# A source that is already silent when the service starts (it starts after a login, too).
+while read -r _ name; do [ -n "$name" ] && check "$name" & done < <(usb_inputs)
+
+pactl subscribe | while read -r line; do
+  [[ $line =~ ^Event\ \'new\'\ on\ source\ \#([0-9]+)$ ]] || continue
+  id=${BASH_REMATCH[1]}
+  name=$(usb_inputs | awk -v id="$id" '$1 == id {print $2}')
+  [ -n "$name" ] && check "$name" &
+done
