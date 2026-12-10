@@ -38,6 +38,7 @@ Run it from a terminal in the Omarchy session: it talks to the running shell and
 | `omarchy/plugins/jay.dock/` | `~/.config/omarchy/plugins/jay.dock` (enabled for you, in place of `omarchy.dock`) |
 | `omarchy/focus/focus-mode` | `~/.local/bin/focus-mode`, `~/.local/bin/block` and `~/.local/bin/unblock` |
 | `omarchy/audio/usb-mic-watch`, `usb-mic-watch.service` | `~/.local/bin/`, `~/.config/systemd/user/` |
+| `omarchy/audio/discord-dictation-mute`, `discord-dictation-mute.service` | `~/.local/bin/`, `~/.config/systemd/user/` (enabled for you) |
 | `omarchy/audio/wireplumber/*.conf` | `~/.config/wireplumber/wireplumber.conf.d/` |
 | `omarchy/systemd/xdg-desktop-portal-hyprland.service.d/pipewire.conf` | `~/.config/systemd/user/xdg-desktop-portal-hyprland.service.d/` |
 | `omarchy/rgb/pc-lights-white` | `~/.local/bin/pc-lights-white` |
@@ -82,6 +83,7 @@ Run it from a terminal in the Omarchy session: it talks to the running shell and
 - `shell.json` holds the bar (Elsewhen with Toronto, London, Dubai, Tokyo and Los Angeles; Blip, Superwhisper and Tailscale widgets; no clock in the center), an opaque bar, Discord pinned in the dock, idle lock and screensaver off, and the `jay.*` plugins in place of `omarchy.lock` and `omarchy.dock`.
 - `packages.txt` lists the packages on top of stock Omarchy. When you install a package you want on the next drive, add it there.
 - `audio/wireplumber/` keeps the KEF LSX II LT USB speaker and the LG ULTRAGEAR+ HDMI audio from suspending (both drop out when an idle stream stops), and connects Bluetooth speakers with A2DP. `62-shure-mv7plus.rules` lets the desktop user control the Shure MV7+ DSP, which the `omarchy.mv7plus` bar widget uses.
+- `audio/discord-dictation-mute` (`discord-dictation-mute.service`) mutes Discord's microphone while the Superwhisper dictation key is down, and unmutes it on release. It follows `superwhisper status --bar --follow` and mutes only Discord's PipeWire capture stream, so Superwhisper still hears the microphone and Discord's own mute button does not change. A stream you muted yourself stays muted.
 - `rgb/pc-lights-white` sets every OpenRGB device (Lian Li fans, GeForce, X670E board, RAM, Wooting keyboard) to white at full brightness at login. OpenRGB needs `i2c-dev` for the RAM and the board.
 - `hooks/theme-set.d/10-owe-sync` tells the `owe` daemon to refresh when the theme changes.
 - `mise/config.toml` holds the global mise tools: `bun` (Blip needs it in every folder) and `npm:cf`.

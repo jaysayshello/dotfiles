@@ -62,6 +62,9 @@ link "$REPO/omarchy/focus/focus-mode" ~/.local/bin/unblock
 # A USB microphone that comes back silent after a KVM switch gets its stream restarted.
 link "$REPO/omarchy/audio/usb-mic-watch" ~/.local/bin/usb-mic-watch
 link "$REPO/omarchy/audio/usb-mic-watch.service" ~/.config/systemd/user/usb-mic-watch.service
+# Discord's microphone is muted while Superwhisper records, so a call does not hear the dictation.
+link "$REPO/omarchy/audio/discord-dictation-mute" ~/.local/bin/discord-dictation-mute
+link "$REPO/omarchy/audio/discord-dictation-mute.service" ~/.config/systemd/user/discord-dictation-mute.service
 # Screen sharing keeps working after PipeWire restarts: the Hyprland portal restarts with it.
 link "$REPO/omarchy/systemd/xdg-desktop-portal-hyprland.service.d/pipewire.conf" \
   ~/.config/systemd/user/xdg-desktop-portal-hyprland.service.d/pipewire.conf
@@ -189,5 +192,6 @@ omarchy plugin enable jay.dock >/dev/null
 [ -d ~/.config/omarchy/plugins/nixfred.blip ] ||
   omarchy plugin add https://github.com/nixfred/blip.git --enable --yes
 systemctl --user daemon-reload
-systemctl --user enable --now usb-mic-watch.service blip-sound.service blip-allow-all.timer >/dev/null
+systemctl --user enable --now usb-mic-watch.service discord-dictation-mute.service \
+  blip-sound.service blip-allow-all.timer >/dev/null
 echo "Linked. Run 'omarchy restart shell' if a plugin changed. Manual steps: omarchy/README.md."

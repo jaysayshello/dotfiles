@@ -1,0 +1,13 @@
+[Unit]
+Description=Mute Discord's microphone while Superwhisper records
+PartOf=graphical-session.target
+After=graphical-session.target pipewire-pulse.service
+
+[Service]
+ExecStart=%h/.local/bin/discord-dictation-mute
+# The status stream ends when Superwhisper restarts; start again and follow the new one.
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target
