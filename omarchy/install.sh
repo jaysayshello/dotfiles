@@ -27,6 +27,8 @@ link "$REPO/omarchy/hypr/scripts/yabai-window.sh" ~/.config/hypr/scripts/yabai-w
 link "$REPO/omarchy/hypr/scripts/workspace-scrolling-toggle.sh" ~/.config/hypr/scripts/workspace-scrolling-toggle.sh
 link "$REPO/omarchy/hypr/scripts/workspace-balanced.sh" ~/.config/hypr/scripts/workspace-balanced.sh
 link "$REPO/omarchy/hypr/scripts/focus-pane-or-window.sh" ~/.config/hypr/scripts/focus-pane-or-window.sh
+# Hyprland writes the keybindings table in omarchy/README.md with this after each reload.
+link "$REPO/omarchy/keybindings.sh" ~/.config/hypr/scripts/keybindings-readme.sh
 link "$REPO/omarchy/plugins/jay.overview" ~/.config/omarchy/plugins/jay.overview
 link "$REPO/omarchy/plugins/jay.lock" ~/.config/omarchy/plugins/jay.lock
 link "$REPO/omarchy/plugins/jay.dock" ~/.config/omarchy/plugins/jay.dock

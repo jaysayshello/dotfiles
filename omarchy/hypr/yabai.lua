@@ -212,3 +212,12 @@ o.rebind("SUPER + ALT + L", "Toggle scrolling layout", scrolling_toggle)
 
 -- toggle window fade
 o.bind("ALT + Q", "Toggle window transparency", "omarchy-hyprland-window-transparency-toggle")
+
+-- Keep the keybindings table in the dotfiles README up to date: write it again after every
+-- config load, once every bind file has loaded.
+local keybindings_readme = os.getenv("HOME") .. "/.config/hypr/scripts/keybindings-readme.sh"
+local function write_keybindings_readme()
+  hl.exec_cmd(keybindings_readme)
+end
+hl.on("hyprland.start", write_keybindings_readme)
+hl.on("config.reloaded", write_keybindings_readme)
