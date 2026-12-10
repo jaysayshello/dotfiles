@@ -42,6 +42,14 @@ link "$REPO/omarchy/audio/usb-mic-watch.service" ~/.config/systemd/user/usb-mic-
 # Screen sharing keeps working after PipeWire restarts: the Hyprland portal restarts with it.
 link "$REPO/omarchy/systemd/xdg-desktop-portal-hyprland.service.d/pipewire.conf" \
   ~/.config/systemd/user/xdg-desktop-portal-hyprland.service.d/pipewire.conf
+# Helium keeps iCloud (and other) sign-ins across restarts: "Continue where you left off"
+# keeps session cookies. A recommended policy, so Helium's settings can still change it.
+# Copied, not linked, as root owns /etc; sudo asks only when the file changed. The name
+# sorts after Omarchy's omarchy.json (RestoreOnStartup 5, a new tab), so this one wins.
+helium_policy=/etc/chromium/policies/recommended/zz-jay-keep-sessions.json
+if ! cmp -s "$REPO/omarchy/helium/keep-sessions.json" "$helium_policy"; then
+  sudo install -Dm644 "$REPO/omarchy/helium/keep-sessions.json" "$helium_policy"
+fi
 
 # omp: same layout as install.sh on macOS. omp itself is the oh-my-pi pacman
 # package, so `omarchy update` updates it and there is no hourly update job.
