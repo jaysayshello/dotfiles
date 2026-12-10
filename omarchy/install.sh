@@ -21,6 +21,7 @@ link() {
 link "$REPO/omarchy/hypr/yabai.lua" ~/.config/hypr/yabai.lua
 link "$REPO/omarchy/hypr/balanced.lua" ~/.config/hypr/balanced.lua
 link "$REPO/omarchy/hypr/apps.lua" ~/.config/hypr/apps.lua
+link "$REPO/omarchy/hypr/workspaces.lua" ~/.config/hypr/workspaces.lua
 link "$REPO/omarchy/hypr/bindings.lua" ~/.config/hypr/bindings.lua
 link "$REPO/omarchy/hypr/scripts/yabai-window.sh" ~/.config/hypr/scripts/yabai-window.sh
 link "$REPO/omarchy/hypr/scripts/workspace-balanced.sh" ~/.config/hypr/scripts/workspace-balanced.sh

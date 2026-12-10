@@ -16,6 +16,8 @@ import qs.Ui
 // overview is open, one per window, so a move never recreates (and blanks)
 // them. "+" makes the workspace after the last one, so it opens on the right,
 // and a workspace a drag empties keeps its card until the overview closes.
+// hypr/workspaces.lua closes the gaps between workspace numbers; it holds off
+// while the overview is open (holdNumbers) so cards don't jump under a drag.
 Item {
   id: root
 
@@ -201,6 +203,7 @@ Item {
     Hyprland.refreshToplevels()
     root.rebuild(true)
     root.opened = true
+    root.holdNumbers(true)
     settleTimer.restart()
     Qt.callLater(function() { keyCatcher.forceActiveFocus() })
   }
@@ -208,7 +211,17 @@ Item {
   function close() {
     root.opened = false
     root.animate = false
+    root.holdNumbers(false)
   }
+
+  // Tell hypr/workspaces.lua to hold the workspace numbers, or to close the gaps.
+  property bool numbersHeld: false
+  function holdNumbers(on) {
+    if (root.numbersHeld === on) return
+    root.numbersHeld = on
+    Hyprland.dispatch("jay_workspaces.hold(" + on + ")")
+  }
+  Component.onDestruction: root.holdNumbers(false)
 
   function dismiss() {
     root.close()
@@ -225,8 +238,9 @@ Item {
     var entry = root.workspaceList[index]
     if (!entry) return
     var id = entry.isNew ? root.newWorkspaceId() : entry.id
-    root.dismiss()
+    // Before the gaps close, while the number still names this workspace.
     Hyprland.dispatch("hl.dsp.focus({ workspace = \"" + id + "\" })")
+    root.dismiss()
   }
 
   // "0x…" for a toplevel, or "" when Hyprland gave no usable address.

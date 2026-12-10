@@ -108,7 +108,9 @@ o.bind("SHIFT + ALT + RIGHT", "Float window: right half", win .. " grid 1:2:1:0:
 -- create desktop, move window and follow focus / create desktop and follow focus
 o.bind("CTRL + SHIFT + ALT + N", "Move window to new workspace", hl.dsp.window.move({ workspace = "empty" }))
 o.bind("SUPER + ALT + N", "New workspace", hl.dsp.focus({ workspace = "empty" }))
--- (destroy desktop, SUPER + ALT + W: Hyprland removes empty workspaces by itself)
+-- (destroy desktop, SUPER + ALT + W: Hyprland removes empty workspaces by itself, and
+-- hypr/workspaces.lua closes the gap it leaves, as macOS renumbers spaces)
+require("hypr.workspaces")
 
 -- fast focus desktop
 o.bind("SUPER + ALT + X", "Focus recent workspace", hl.dsp.focus({ workspace = "previous_per_monitor" }))

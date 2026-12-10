@@ -24,6 +24,7 @@ require("hypr.yabai") -- yabai/skhd window management port
 | `omarchy/hypr/yabai.lua` | `~/.config/hypr/yabai.lua` |
 | `omarchy/hypr/balanced.lua` | `~/.config/hypr/balanced.lua` |
 | `omarchy/hypr/apps.lua` | `~/.config/hypr/apps.lua` |
+| `omarchy/hypr/workspaces.lua` | `~/.config/hypr/workspaces.lua` (workspaces stay numbered 1, 2, 3... with no gaps) |
 | `omarchy/hypr/bindings.lua` | `~/.config/hypr/bindings.lua` |
 | `omarchy/hypr/scripts/*.sh` | `~/.config/hypr/scripts/` |
 | `omarchy/plugins/jay.overview/` | `~/.config/omarchy/plugins/jay.overview` (enabled for you) |
