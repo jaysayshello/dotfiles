@@ -1,0 +1,31 @@
+#!/bin/bash
+# Set every RGB device to full-brightness white with OpenRGB.
+# Started at login from ~/.config/hypr/autostart.lua.
+
+# USB controllers can appear a few seconds after login: wait for the fan hub.
+for _ in {1..30}; do
+  list=$(openrgb --noautoconnect --list-devices 2>/dev/null)
+  grep -q 'Lian Li' <<<"$list" && break
+  sleep 2
+done
+
+args=()
+while IFS=': ' read -r idx name; do
+  case $name in
+    *DRAM*)
+      args+=(-d "$idx" -m static -c FFFFFF -b 100) ;;
+    *GeForce*)
+      args+=(-d "$idx" -m direct -c FFFFFF -b 100) ;;
+    *"Lian Li"*)
+      # Per-LED custom mode lights both the inner rings and the side lights.
+      for z in {0..7}; do
+        args+=(-d "$idx" -z "$z" -sz 96 -m custom -c FFFFFF -b 100)
+      done ;;
+    *X670E*)
+      args+=(-d "$idx" -z 2 -sz 200 -d "$idx" -z 3 -sz 240 -d "$idx" -m static -c FFFFFF -b 100) ;;
+    *Wooting*)
+      args+=(-d "$idx" -m direct -c FFFFFF -b 100) ;;
+  esac
+done < <(grep -E '^[0-9]+: ' <<<"$list")
+
+exec openrgb --noautoconnect "${args[@]}"

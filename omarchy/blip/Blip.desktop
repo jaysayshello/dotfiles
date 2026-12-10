@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=Blip Messages
+GenericName=iMessage
+Comment=iMessage through the Mac bridge
+Keywords=blip;messages;message;sms;chat;text;
+Exec=qs -p /usr/share/omarchy/shell ipc call nixfred.blip app
+Terminal=false
+Type=Application
+Icon=chat-message-new-symbolic
+Categories=Network;InstantMessaging;
+StartupNotify=false

@@ -1,21 +1,27 @@
 # Omarchy (Linux)
 
-Setup for an [Omarchy](https://omarchy.org/) machine: the same window-management binds as the macOS yabai/skhd setup, ported to Hyprland, plus the omp agent config.
+Setup for an [Omarchy](https://omarchy.org/) machine: the same window-management binds as the macOS yabai/skhd setup, ported to Hyprland, plus my packages, bar and defaults, Blip (iMessage), audio and RGB fixes, and the omp agent config. On a new drive, a stock Omarchy install plus `install.sh` plus the [manual steps](#manual-steps-on-a-new-drive) gives back this machine.
 
 ## Install
 
 ```bash
 git clone https://github.com/jaysayshello/dotfiles ~/Github/jaysayshello/dotfiles
 ~/Github/jaysayshello/dotfiles/omarchy/install.sh
+~/Github/jaysayshello/dotfiles/herdr/install-omarchy.sh
 ```
 
-The first time only, load the yabai binds by adding this line to `~/.config/hypr/hyprland.lua`, after `require("hypr.bindings")`:
+Run it from a terminal in the Omarchy session: it talks to the running shell and Hyprland, and sudo asks for your password only for a file in `/etc` that changed.
 
-```lua
-require("hypr.yabai") -- yabai/skhd window management port
-```
+`install.sh` is safe to re-run. It uses symlinks, so edits in the repo apply right away. If a real file is already in the way, it is renamed to `<name>.bak.<timestamp>` first. A few files are copied, not linked, because their app rewrites them; see [Copied, not linked](#copied-not-linked).
 
-`install.sh` is safe to re-run. It uses symlinks, so edits in the repo apply right away. If a real file is already in the way, it is renamed to `<name>.bak.<timestamp>` first.
+## What install.sh does
+
+1. Adds the packages in `packages.txt` that are missing (`omarchy pkg add`; `aur:` lines with `omarchy pkg aur add`).
+2. Links the files in the table below.
+3. Adds two lines to Omarchy's own templates, once: `require("hypr.yabai")` after `require("hypr.bindings")` in `~/.config/hypr/hyprland.lua`, and the `pc-lights-white` start in `~/.config/hypr/autostart.lua`.
+4. Copies the system files in `/etc` (Helium policy, Shure MV7+ udev rule, `i2c-dev`, and the `/mnt/data` drive with its Docker drop-in when that drive is in the machine).
+5. Sets the defaults: Helium as the browser, Claude Code as the agent, Superwhisper for dictation, and text size 11 (`omarchy display text size 11`, which also sets the terminal fonts to 8 pt).
+6. Copies `shell.json`, merges the Superwhisper preferences, runs `mise install`, enables the plugins, adds Blip from its upstream repo, and enables the user services.
 
 ## What gets linked
 
@@ -31,11 +37,33 @@ require("hypr.yabai") -- yabai/skhd window management port
 | `omarchy/plugins/jay.lock/` | `~/.config/omarchy/plugins/jay.lock` (enabled for you, in place of `omarchy.lock`) |
 | `omarchy/plugins/jay.dock/` | `~/.config/omarchy/plugins/jay.dock` (enabled for you, in place of `omarchy.dock`) |
 | `omarchy/focus/focus-mode` | `~/.local/bin/focus-mode`, `~/.local/bin/block` and `~/.local/bin/unblock` |
+| `omarchy/audio/usb-mic-watch`, `usb-mic-watch.service` | `~/.local/bin/`, `~/.config/systemd/user/` |
+| `omarchy/audio/wireplumber/*.conf` | `~/.config/wireplumber/wireplumber.conf.d/` |
+| `omarchy/systemd/xdg-desktop-portal-hyprland.service.d/pipewire.conf` | `~/.config/systemd/user/xdg-desktop-portal-hyprland.service.d/` |
+| `omarchy/rgb/pc-lights-white` | `~/.local/bin/pc-lights-white` |
+| `omarchy/hooks/theme-set.d/10-owe-sync` | `~/.config/omarchy/hooks/theme-set.d/10-owe-sync` |
+| `omarchy/mise/config.toml` | `~/.config/mise/config.toml` |
+| `omarchy/blip/Blip.desktop` | `~/.local/share/applications/Blip.desktop` |
+| `omarchy/blip/blip-allow-all`, `blip-sound-watch` | `~/.local/bin/` |
+| `omarchy/blip/*.service`, `*.timer` | `~/.config/systemd/user/` (enabled for you) |
 | `dotfiles/omp/config.yml` | `~/.omp/agent/config.yml` |
 | `dotfiles/omp/themes/*.json` | `~/.omp/agent/themes/` |
 | `dotfiles/omp/extensions/*` | `~/.omp/agent/extensions/` |
 | `herdr/orchestrator/.omp/extensions/herdr-reload.ts` | `~/.omp/agent/extensions/herdr-reload.ts` (`/reload` in every omp session) |
 | `dotfiles/omp/skills/*/` | `~/.omp/agent/skills/` (a skill already there is left alone) |
+
+## Copied, not linked
+
+| Repo path | Copied to | When |
+|-----------|-----------|------|
+| `omarchy/shell.json` | `~/.config/omarchy/shell.json` | Only when the live file is missing or still Omarchy's stock file. Omarchy rewrites this file (bar layout, dock, idle, plugins), so a link would break. After a change you want to keep, run `jq . ~/.config/omarchy/shell.json > omarchy/shell.json`. |
+| `omarchy/superwhisper/preferences.json` | `~/.config/superwhisper/preferences.json` | Merged in on each run; keys not in the repo (the microphone history) stay. |
+| `omarchy/helium/keep-sessions.json` | `/etc/chromium/policies/recommended/zz-jay-keep-sessions.json` | When it changed (sudo). |
+| `omarchy/audio/62-shure-mv7plus.rules` | `/etc/udev/rules.d/` | When it changed (sudo). |
+| `omarchy/rgb/i2c-dev.conf` | `/etc/modules-load.d/` | When it changed (sudo). |
+| `omarchy/system/docker.service.d/mnt-data.conf` | `/etc/systemd/system/docker.service.d/` | When the data drive is in the machine (sudo). The `/etc/fstab` line for `/mnt/data` is added then too. |
+
+## What each part does
 
 - `yabai.lua` ports `.desktop_yabai` and `.skhdrc` (cmd → Super, alt → Alt, ctrl → Ctrl).
 - `balanced.lua` is a tiling layout that keeps every window the same size, like yabai's `auto_balance on`.
@@ -51,6 +79,26 @@ require("hypr.yabai") -- yabai/skhd window management port
 - `jay.dock` is a clone of Omarchy's dock. Quit in an app's menu ends the app's process (SIGTERM, then SIGKILL after 2 seconds), not only its windows. An app that runs on after its last window closes, such as Slack in the tray, stays in the dock until its process ends. A process that also shows another app's windows, such as Chrome with web apps, is not ended. The clone does not get Omarchy's dock updates; to go back, run `omarchy plugin remove jay.dock` and `omarchy plugin enable omarchy.dock`.
 - `focus-mode` blocks Instagram and LinkedIn. Run `block` to turn focus mode on and `unblock` to turn it off; both ask for your password. While it is on, the sites show a splash page in the current theme's colors that says you are in focus mode. It sends the sites to `127.0.0.2` in `/etc/hosts`, where the `focus-mode-splash` service answers. HTTPS works through a local certificate authority added to Chrome's certificate database (`~/.local/share/pki/nssdb`); that authority can sign only for the blocked sites, and its key is deleted after it signs. To block more sites, edit `SITES` and `HOSTNAMES` in `focus-mode`.
 - `helium/keep-sessions.json` keeps iCloud signed in after Helium closes. `install.sh` copies it to `/etc/chromium/policies/recommended/zz-jay-keep-sessions.json` (sudo asks for your password only when the file changed). It sets "Continue where you left off" in place of Omarchy's new tab page, which keeps the session cookies that iCloud uses, so Helium also opens your last tabs again. Change it in Helium's settings under On startup; the policy is only the default.
+- `shell.json` holds the bar (Elsewhen with Toronto, London, Dubai, Tokyo and Los Angeles; Blip, Superwhisper and Tailscale widgets; no clock in the center), an opaque bar, Discord pinned in the dock, idle lock and screensaver off, and the `jay.*` plugins in place of `omarchy.lock` and `omarchy.dock`.
+- `packages.txt` lists the packages on top of stock Omarchy. When you install a package you want on the next drive, add it there.
+- `audio/wireplumber/` keeps the KEF LSX II LT USB speaker and the LG ULTRAGEAR+ HDMI audio from suspending (both drop out when an idle stream stops), and connects Bluetooth speakers with A2DP. `62-shure-mv7plus.rules` lets the desktop user control the Shure MV7+ DSP, which the `omarchy.mv7plus` bar widget uses.
+- `rgb/pc-lights-white` sets every OpenRGB device (Lian Li fans, GeForce, X670E board, RAM, Wooting keyboard) to white at full brightness at login. OpenRGB needs `i2c-dev` for the RAM and the board.
+- `hooks/theme-set.d/10-owe-sync` tells the `owe` daemon to refresh when the theme changes.
+- `mise/config.toml` holds the global mise tools: `bun` (Blip needs it in every folder) and `npm:cf`.
+- Blip is [nixfred/blip](https://github.com/nixfred/blip), iMessage in the bar through a Mac over SSH. `install.sh` adds the plugin; the Mac side needs the manual step below. `Blip.desktop` makes it show in the `Super + Space` launcher as "Blip Messages" for `blip`, `messages` and `imessage`. Blip shows a notification only for numbers in `~/.config/blip/allowlist.json`, so `blip-allow-all` (every 5 minutes, `blip-allow-all.timer`) fills that list with every chat the Mac knows. Mute a sender in `~/.config/blip/mutelist.json`, not in the allowlist, which the timer rewrites. The Omarchy notification daemon plays no sounds, so `blip-sound-watch` (`blip-sound.service`) plays `message-new-instant.oga` for each Blip notification, except with Do Not Disturb on.
+- `superwhisper/preferences.json` holds the Superwhisper models (`cohere-transcribe-q4`, `s1-mini`), tone, microphone and the Mouse4 push-to-talk.
+
+## Manual steps on a new drive
+
+These need a person or a secret, so `install.sh` does not do them. Do them after `install.sh`, then run `install.sh` again.
+
+1. Sign in: `gh auth login` (it also sets the GitHub credential helper in `~/.config/git/config`), `sudo tailscale up` (the Tailscale web app comes with `omarchy-install-service-tailscale`), Claude Code, omp, Slack, Discord, Signal, Helium (iCloud), `gcloud auth login`, `az login` and `doctl auth init`.
+2. Superwhisper: sign in or activate the licence (`superwhisper license activate`), then `superwhisper models download` for the models in `preferences.json`.
+3. Blip: put the `ubika-ios` host block and its key (`~/.ssh/id_ed25519_ubika_ios`) back in `~/.ssh/config`, then run `~/.config/omarchy/plugins/nixfred.blip/scripts/blip-setup ubika-ios` and `omarchy restart shell`. The Mac already has the Full Disk Access and Automation grants, so the wizard only enrols a new Blip key. If it asks for the grants again, be at the Mac's screen: an Allow prompt that nobody clicks counts as a denial.
+4. omp: auth, `mcp.json`, sessions and memory are not tracked (see [omp](#omp)).
+5. Work tools in `~/.local/bin` (`acli`, `lpass`, `x`, `ubika-*`) are not in this repo. Get them again from their own sources.
+
+Not tracked on purpose: `~/.config/blip/` (the allowlist has phone numbers; `blip-setup` writes `bridge.conf`), the Blip SSH key, and the Superwhisper flags in `chromium-flags.conf`, `obsidian/user-flags.conf` and `environment.d`, which Superwhisper writes itself.
 
 ## Keybindings
 

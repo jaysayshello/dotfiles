@@ -1,0 +1,24 @@
+{
+  "audioInputDeviceId": "alsa_input.usb-Elgato_Systems_Elgato_Wave_XLR_DS20K1A01295-00.mono-fallback",
+  "autoVocabCaptureEnabled": true,
+  "cancelRecordingShortcut": "Escape",
+  "defaultPlaybackBehavior": "keepPlaying",
+  "launchAtLogin": true,
+  "linux": {
+    "asrBackend": "auto",
+    "cleanupGpuLayers": 99,
+    "languageModelID": "s1-mini",
+    "mousePushToTalkShortcut": "Mouse4",
+    "vocabularyBackend": "auto",
+    "voiceModelID": "cohere-transcribe-q4"
+  },
+  "p2t": false,
+  "priorityInputDevices": {},
+  "pushToTalkShortcut": "",
+  "selectedDeviceID": "alsa_input.usb-Elgato_Systems_Elgato_Wave_XLR_DS20K1A01295-00.mono-fallback",
+  "toggleRecordingShortcut": "",
+  "tone": "semi-casual",
+  "useDefaultAudioDevice": false,
+  "useDefaultInputDevice": false,
+  "userExcludedInputDevices": {}
+}

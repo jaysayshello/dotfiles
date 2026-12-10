@@ -1,0 +1,20 @@
+# Packages this machine has on top of a stock Omarchy install. install.sh adds
+# the ones that are missing. "aur:" marks a package that only the AUR has.
+azure-cli
+brave-bin
+claude-code
+composer
+discord
+doctl
+github-cli
+google-cloud-cli
+helium-browser-bin
+neovim
+oh-my-pi
+openrgb
+php
+rustdesk
+signal-desktop
+slack-desktop
+tailscale
+aur:librepods-rust-git

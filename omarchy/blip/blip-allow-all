@@ -1,0 +1,17 @@
+#!/bin/bash
+# Fill Blip's toast allowlist with every conversation the Mac knows, so every
+# inbound message raises a desktop notification. Blip has no "allow all"
+# switch: it toasts only handles or chat ids listed in allowlist.json.
+# Silence a sender with ~/.config/blip/mutelist.json instead of editing this list.
+set -euo pipefail
+
+out="$HOME/.config/blip/allowlist.json"
+json=$("$HOME/bin/imsg" --json chats 5000 2>/dev/null) || exit 0   # Mac unreachable: keep the last list
+
+tmp=$(mktemp "$out.XXXXXX")
+trap 'rm -f -- "$tmp"' EXIT
+jq '{allow: ([.[] | .id, (.aliases // [])[], (.last_handle // empty)] | map(select(type == "string" and . != "")) | unique)}' \
+  <<<"$json" >"$tmp"
+[[ $(jq '.allow | length' "$tmp") -gt 0 ]] || exit 0
+chmod 600 "$tmp"
+mv -f -- "$tmp" "$out"

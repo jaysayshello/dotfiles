@@ -1,0 +1,6 @@
+[Unit]
+Description=Allow Blip notifications for every conversation
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/blip-allow-all

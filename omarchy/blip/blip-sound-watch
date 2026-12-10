@@ -1,0 +1,14 @@
+#!/bin/bash
+# Play a sound for each Blip notification (new messages and security codes).
+# The Omarchy notification daemon plays no sounds, so this watches Notify calls
+# on the session bus. The first argument of a Notify call is the app name.
+sound=/usr/share/sounds/freedesktop/stereo/message-new-instant.oga
+
+dbus-monitor --session "type='method_call',interface='org.freedesktop.Notifications',member='Notify'" |
+  while IFS= read -r line; do
+    [[ $line == *member=Notify* ]] || continue
+    IFS= read -r app || break
+    [[ $app == '   string "Blip"' ]] || continue
+    [[ $(qs -p /usr/share/omarchy/shell ipc call notifications isDnd 2>/dev/null) == on ]] && continue
+    pw-play "$sound" &
+  done

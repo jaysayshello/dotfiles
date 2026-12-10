@@ -72,8 +72,9 @@ The same window-management binds on Omarchy, using Hyprland instead of yabai:
 - `omarchy/hypr/apps.lua` opens Discord again on the workspace it was last on (it closes to the tray)
 - `omarchy/hypr/bindings.lua` holds personal extras: `Ctrl + a/d` focus (Herdr panes first, then windows), `Super + Q/E` previous/next workspace, `Super + T` new browser tab, `Super + N` new browser window, `Super + W` closes the tab (or the window, in apps without tabs), `Super + D` opens the overview
 - `omarchy/plugins/jay.overview/` is a Mission Control-style workspace overview (shell plugin)
+- The rest of the machine too: packages (`omarchy/packages.txt`), the bar and dock (`omarchy/shell.json`), defaults, Blip (iMessage) with notifications and a sound, audio and RGB fixes, and system files
 
-Run `omarchy/install.sh` to link them into `~/.config`, along with the omp agent config. See [`omarchy/README.md`](omarchy/README.md) for setup steps and what gets linked.
+On a new drive, install Omarchy, then run `omarchy/install.sh` and `herdr/install-omarchy.sh`, then do the manual steps (sign-ins and SSH keys) in [`omarchy/README.md`](omarchy/README.md#manual-steps-on-a-new-drive). That README also lists what gets linked and copied.
 
 ## Herdr
 
