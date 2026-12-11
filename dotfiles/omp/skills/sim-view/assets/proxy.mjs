@@ -49,6 +49,9 @@ http
       res.end("serve-sim is not running");
     });
     req.pipe(up);
+    // A viewer that leaves must close its stream to serve-sim too: else serve-sim keeps an H.264
+    // encoder for it, and after a few dozen the Mac has no encoder left for anyone.
+    res.on("close", () => up.destroy());
   })
   .on("upgrade", (req, socket, head) => {
     // A WebSocket: send the request as it came, then join the two sockets.
