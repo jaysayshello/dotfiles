@@ -14,6 +14,9 @@ import { appHome, exec, focused, hc, home, layout, nextCommand, notify, run, set
 //   right                    Ctrl+d: from the Pull requests list (t3-prs) back to the pane; elsewhere the pane to the right
 //   left                     Ctrl+a: the pane to the left; from the leftmost pane, into the Pull requests list (t3-prs)
 //   orchestrator             Ctrl+f: the space named "orchestrator" (by name: ids change after a restart)
+//   paste                    Ctrl+V (keys.json, section terminal): in a terminal on another machine, paste
+//                            this machine's clipboard (text, image or files), as there the program would
+//                            read the other machine's clipboard; here, the program gets Ctrl+V as before
 //   pin[:<space>]            Ctrl+space p: pin / unpin the space (the active one without a name)
 //   section:<S>[:<space>]    Ctrl+space o (S = Operational): move the space into sidebar section S, or out
 // Pins and sections go by space name into spaces.json ({ pinned, sections }), shared with the
@@ -109,6 +112,13 @@ function orchestrator() {
   else notify({ title: "No orchestrator space", body: `Name a space "${ORCHESTRATOR}" (shift-f2).`, level: "error" });
 }
 
+// The program in a remote terminal reads its own machine's clipboard on Ctrl+V, not this one's.
+function paste() {
+  const f = focused();
+  const remote = f && spaces().find((s) => s.id === f.space)?.machine;
+  run(remote ? "terminal.paste" : "terminal.paste_image");
+}
+
 export default class TmuxKeys extends View {
   init(_props, cx) {
     exec("/bin/sh", ["-c", 'cd "$1" && { cmp -s scripts/toast-external.js mods/toast/main.js || cp scripts/toast-external.js mods/toast/main.js; } && rm -rf mods/toast-edited*', "sh", appHome()])
@@ -132,6 +142,7 @@ export default class TmuxKeys extends View {
           else if (c === "right") prsShown() ? run("t3-prs.right") : run("pane.go", { direction: "right" });
           else if (c === "left") prsShown() ? run("t3-prs.left") : run("pane.go", { direction: "left" });
           else if (c === "orchestrator") orchestrator();
+          else if (c === "paste") paste();
           else if (c === "pin" || c.startsWith("pin:")) {
             const name = c.slice(4) || activeName();
             if (name) await pin(name);

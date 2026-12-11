@@ -1,0 +1,32 @@
+#!/bin/bash
+# Mute Discord's microphone while Superwhisper records, and unmute it when the
+# dictation key comes up, so a Discord call does not hear the dictation.
+# Only Discord's PipeWire capture stream is muted: Superwhisper records from its
+# own stream, and Discord's own mute button is left alone. A stream that was
+# already muted stays muted.
+muted=()
+
+mute_discord() {
+  (( ${#muted[@]} )) && return
+  mapfile -t muted < <(pactl -f json list source-outputs | jq -r \
+    '.[] | select(.properties["application.process.binary"] == "Discord" and .mute == false) | .index')
+  for i in "${muted[@]}"; do pactl set-source-output-mute "$i" 1; done
+}
+
+unmute_discord() {
+  # A stream that closed while muted is gone; its unmute fails harmlessly.
+  for i in "${muted[@]}"; do pactl set-source-output-mute "$i" 0 2>/dev/null; done
+  muted=()
+}
+
+# Never leave Discord muted when this stops, however it stops.
+trap 'unmute_discord; exit' EXIT INT TERM
+
+# One JSON line per state change, and one for the current state at start.
+while IFS= read -r line; do
+  if [[ $(jq -r '.class' <<<"$line" 2>/dev/null) == recording ]]; then
+    mute_discord
+  else
+    unmute_discord
+  fi
+done < <(superwhisper status --bar --follow)
