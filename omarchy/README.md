@@ -39,6 +39,7 @@ Run it from a terminal in the Omarchy session: it talks to the running shell and
 | `omarchy/focus/focus-mode` | `~/.local/bin/focus-mode`, `~/.local/bin/block` and `~/.local/bin/unblock` |
 | `omarchy/audio/usb-mic-watch`, `usb-mic-watch.service` | `~/.local/bin/`, `~/.config/systemd/user/` |
 | `omarchy/audio/discord-dictation-mute`, `discord-dictation-mute.service` | `~/.local/bin/`, `~/.config/systemd/user/` (enabled for you) |
+| `omarchy/network/ap-watch` | `~/.local/bin/ap-watch` |
 | `omarchy/audio/wireplumber/*.conf` | `~/.config/wireplumber/wireplumber.conf.d/` |
 | `omarchy/systemd/xdg-desktop-portal-hyprland.service.d/pipewire.conf` | `~/.config/systemd/user/xdg-desktop-portal-hyprland.service.d/` |
 | `omarchy/rgb/pc-lights-white` | `~/.local/bin/pc-lights-white` |
@@ -84,6 +85,7 @@ Run it from a terminal in the Omarchy session: it talks to the running shell and
 - `packages.txt` lists the packages on top of stock Omarchy. When you install a package you want on the next drive, add it there.
 - `audio/wireplumber/` keeps the KEF LSX II LT USB speaker and the LG ULTRAGEAR+ HDMI audio from suspending (both drop out when an idle stream stops), and connects Bluetooth speakers with A2DP. `62-shure-mv7plus.rules` lets the desktop user control the Shure MV7+ DSP, which the `omarchy.mv7plus` bar widget uses.
 - `audio/discord-dictation-mute` (`discord-dictation-mute.service`) mutes Discord's microphone while the Superwhisper dictation key is down, and unmutes it on release. It follows `superwhisper status --bar --follow` and mutes only Discord's PipeWire capture stream, so Superwhisper still hears the microphone and Discord's own mute button does not change. A stream you muted yourself stays muted.
+- `network/ap-watch` watches the UniFi U7 Lite at `10.88.111.2` for an uplink that drops from 1000 to 100 Mb/s, a restart, or a time it cannot be reached. `ap-watch start [hours]` runs it in the background (default 12 hours), and `ap-watch report` lists the events and each time below 1000 Mb/s. It polls every 30 seconds over SSH and saves every AP log line once, from the AP's per-boot log files, so the kernel's `eth0: PHY Link` lines arrive even after a restart. A drop or a restart also shows a notification. Files: `~/.local/state/ap-watch/`.
 - `rgb/pc-lights-white` sets every OpenRGB device (Lian Li fans, GeForce, X670E board, RAM, Wooting keyboard) to white at full brightness at login. OpenRGB needs `i2c-dev` for the RAM and the board.
 - `hooks/theme-set.d/10-owe-sync` tells the `owe` daemon to refresh when the theme changes.
 - `mise/config.toml` holds the global mise tools: `bun` (Blip needs it in every folder) and `npm:cf`.
@@ -99,6 +101,7 @@ These need a person or a secret, so `install.sh` does not do them. Do them after
 3. Blip: put the `ubika-ios` host block and its key (`~/.ssh/id_ed25519_ubika_ios`) back in `~/.ssh/config`, then run `~/.config/omarchy/plugins/nixfred.blip/scripts/blip-setup ubika-ios` and `omarchy restart shell`. The Mac already has the Full Disk Access and Automation grants, so the wizard only enrols a new Blip key. If it asks for the grants again, be at the Mac's screen: an Allow prompt that nobody clicks counts as a denial.
 4. omp: auth, `mcp.json`, sessions and memory are not tracked (see [omp](#omp)).
 5. Work tools in `~/.local/bin` (`acli`, `lpass`, `x`, `ubika-*`) are not in this repo. Get them again from their own sources.
+6. `ap-watch`: put the AP's SSH password in `~/.config/ap-watch/password` (`chmod 600`).
 
 Not tracked on purpose: `~/.config/blip/` (the allowlist has phone numbers; `blip-setup` writes `bridge.conf`), the Blip SSH key, and the Superwhisper flags in `chromium-flags.conf`, `obsidian/user-flags.conf` and `environment.d`, which Superwhisper writes itself.
 

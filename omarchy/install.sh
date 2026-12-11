@@ -65,6 +65,8 @@ link "$REPO/omarchy/audio/usb-mic-watch.service" ~/.config/systemd/user/usb-mic-
 # Discord's microphone is muted while Superwhisper records, so a call does not hear the dictation.
 link "$REPO/omarchy/audio/discord-dictation-mute" ~/.local/bin/discord-dictation-mute
 link "$REPO/omarchy/audio/discord-dictation-mute.service" ~/.config/systemd/user/discord-dictation-mute.service
+# ap-watch: watch the access point over the night for an uplink drop to 100 Mb/s (password: README).
+link "$REPO/omarchy/network/ap-watch" ~/.local/bin/ap-watch
 # Screen sharing keeps working after PipeWire restarts: the Hyprland portal restarts with it.
 link "$REPO/omarchy/systemd/xdg-desktop-portal-hyprland.service.d/pipewire.conf" \
   ~/.config/systemd/user/xdg-desktop-portal-hyprland.service.d/pipewire.conf

@@ -1,0 +1,161 @@
+#!/bin/bash
+# ap-watch: watch the UniFi access point (U7 Lite) over the night, for an uplink that
+# drops from 1000 to 100 Mb/s, a restart, or a time it cannot be reached.
+#
+#   ap-watch start [hours]   watch in the background (systemd user unit ap-watch), default 12 hours
+#   ap-watch stop            stop watching
+#   ap-watch status          is it running, the last poll, the last events
+#   ap-watch report          every event, and each time the uplink was below 1000 Mb/s
+#   ap-watch run [hours]     watch in this terminal
+#   ap-watch once            one poll, then print what it saw
+#
+# Every 30 seconds it asks the AP over SSH for its boot id, uptime, eth0 speed, duplex and
+# carrier, the client count per radio, and the log lines it has not saved yet. The AP keeps
+# one log file per boot (/var/log/boot/history), so after a restart or a time the AP could
+# not be reached, the lines it missed (such as "eth0: PHY Link up speed: 100") still arrive.
+#
+# Files in ~/.local/state/ap-watch: events.log (what changed), status.tsv (each poll),
+# ap.log (every AP log line, once). The SSH password is in ~/.config/ap-watch/password
+# (mode 0600, not in the repo).
+set -uo pipefail
+
+AP=${AP_WATCH_HOST:-admin@10.88.111.2}
+INTERVAL=${AP_WATCH_INTERVAL:-30}
+PASS_FILE=${AP_WATCH_PASSWORD_FILE:-$HOME/.config/ap-watch/password}
+DIR=${AP_WATCH_DIR:-$HOME/.local/state/ap-watch}
+UNIT=ap-watch
+SELF=$(realpath "$0")
+
+# ssh runs this script again as its askpass program.
+[[ -n ${AP_WATCH_ASKPASS:-} ]] && exec cat "$PASS_FILE"
+
+mkdir -p "$DIR"
+
+ssh_opts=(-o UserKnownHostsFile="$DIR/known_hosts" -o StrictHostKeyChecking=accept-new
+  -o PreferredAuthentications=password -o NumberOfPasswordPrompts=1 -o ConnectTimeout=8
+  -o ControlMaster=auto -o ControlPath="$DIR/ssh-%C" -o ControlPersist=300 -o ServerAliveInterval=15)
+
+# $1: the boot id seen last ("none" at first), $2: the lines of that boot's log already saved.
+# Prints "S <boot id> <uptime> <speed> <duplex> <carrier> <clients 2.4> <clients 5> <log lines> <boot reason>",
+# then the new log lines: the rest of the last boot's log after a restart, then the current one.
+remote() {
+  if [[ -n ${AP_WATCH_REMOTE:-} ]]; then "$AP_WATCH_REMOTE" "$1" "$2"; return; fi
+  [[ -r $PASS_FILE ]] || { echo "no password file: $PASS_FILE" >&2; return 1; }
+  # shellcheck disable=SC2029 # $1 and $2 are ours (a boot id and a number), expanded here on purpose
+  AP_WATCH_ASKPASS=1 SSH_ASKPASS="$SELF" SSH_ASKPASS_REQUIRE=force DISPLAY=${DISPLAY:-:0} \
+    ssh "${ssh_opts[@]}" "$AP" "sh -s -- $1 $2" <<'EOF'
+old=$1 off=$2
+id=$(cat /proc/sys/kernel/random/boot_id)
+cur=/var/log/boot/current/messages
+n=$(wc -l < "$cur")
+c0=$(wlanconfig wifi0ap0 list sta 2>/dev/null | grep -c '^[0-9a-f][0-9a-f]:')
+c1=$(wlanconfig wifi1ap2 list sta 2>/dev/null | grep -c '^[0-9a-f][0-9a-f]:')
+eth() { cat "/sys/class/net/eth0/$1" 2>/dev/null || echo -1; }
+echo "S $id $(cut -d. -f1 /proc/uptime) $(eth speed) $(eth duplex) $(eth carrier) $c0 $c1 $n $(cat /var/log/boot/current/boot_reason 2>/dev/null)"
+if [ "$id" != "$old" ]; then
+  prev=$(ls -d /var/log/boot/history/*-"$old" 2>/dev/null)
+  [ -n "$prev" ] && sed -n "$((off + 1)),\$p" "$prev/messages"
+  off=0
+fi
+sed -n "$((off + 1)),${n}p" "$cur"
+EOF
+}
+
+now() { date '+%F %T'; }
+event() { printf '%s %s\n' "$(now)" "$*" | tee -a "$DIR/events.log"; }
+alert() { # message [urgency]
+  event "$1"
+  notify-send -a "AP watch" -u "${2:-normal}" "Access point" "$1" 2>/dev/null || true
+}
+
+BOOT=none OFF=0 SPEED='' DUPLEX='' CARRIER='' DOWN_SINCE=''
+# shellcheck source=/dev/null
+[[ -f $DIR/state ]] && . "$DIR/state"
+
+save() {
+  printf 'BOOT=%s\nOFF=%s\nSPEED=%s\nDUPLEX=%s\nCARRIER=%s\nDOWN_SINCE=%s\n' \
+    "$BOOT" "$OFF" "$SPEED" "$DUPLEX" "$CARRIER" "$DOWN_SINCE" >"$DIR/state"
+}
+
+poll() {
+  local out
+  if ! out=$(remote "$BOOT" "$OFF" 2>"$DIR/ssh.err") || [[ $out != S\ * ]]; then
+    if [[ -z $DOWN_SINCE ]]; then
+      DOWN_SINCE=$(date +%s)
+      alert "AP cannot be reached: $(tail -1 "$DIR/ssh.err")"
+    fi
+    save
+    return 1
+  fi
+  if [[ -n $DOWN_SINCE ]]; then
+    event "AP reached again after $(($(date +%s) - DOWN_SINCE)) s"
+    DOWN_SINCE=
+  fi
+
+  local id up speed duplex carrier c0 c1 n reason logs=''
+  read -r _ id up speed duplex carrier c0 c1 n reason <<<"${out%%$'\n'*}"
+  [[ $out == *$'\n'* ]] && logs=${out#*$'\n'}
+  if [[ -n $logs ]]; then
+    printf '%s\n' "$logs" >>"$DIR/ap.log"
+    # The kernel's own record of each link change, with the AP's time (UTC).
+    grep -E 'eth0: PHY Link' <<<"$logs" | while IFS= read -r line; do event "AP log: $line"; done
+  fi
+
+  [[ $BOOT != none && $id != "$BOOT" ]] && alert "AP restarted: uptime ${up} s, boot reason ${reason:-unknown}" critical
+  if [[ -z $SPEED ]]; then
+    event "watching $AP: uplink $speed Mb/s $duplex, clients $c0 (2.4 GHz) and $c1 (5 GHz)"
+  elif [[ $speed != "$SPEED" ]]; then
+    if ((speed < SPEED)); then
+      alert "uplink dropped from $SPEED to $speed Mb/s" critical
+    else
+      event "uplink went from $SPEED to $speed Mb/s"
+    fi
+  fi
+  [[ -n $DUPLEX && $duplex != "$DUPLEX" ]] && event "duplex went from $DUPLEX to $duplex"
+  [[ -n $CARRIER && $carrier != "$CARRIER" ]] && event "carrier went from $CARRIER to $carrier"
+
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(now)" "$up" "$speed" "$duplex" "$carrier" "$c0" "$c1" >>"$DIR/status.tsv"
+  BOOT=$id OFF=$n SPEED=$speed DUPLEX=$duplex CARRIER=$carrier
+  save
+}
+
+run() {
+  local end=$(($(date +%s) + ${1:-12} * 3600))
+  trap 'ssh "${ssh_opts[@]}" -O exit "$AP" 2>/dev/null; exit' EXIT INT TERM
+  while (($(date +%s) < end)); do
+    poll
+    sleep "$INTERVAL"
+  done
+  event "stopped after ${1:-12} hours"
+}
+
+report() {
+  echo "Events:"
+  cat "$DIR/events.log" 2>/dev/null || echo "  none yet"
+  echo
+  awk -F'\t' '
+    { polls++; if (!first) first = $1; last = $1 }
+    $3 != 1000 && !low { low = $1; lspeed = $3 }
+    $3 == 1000 && low { printf "  %s to %s: %s Mb/s\n", low, $1, lspeed; low = ""; n++ }
+    END {
+      if (low) { printf "  %s to now: %s Mb/s\n", low, lspeed; n++ }
+      if (!n) print "  the uplink was 1000 Mb/s in each poll"
+      printf "\n%d polls, %s to %s\n", polls, first, last
+    }' <(cat "$DIR/status.tsv" 2>/dev/null) | { echo "Uplink below 1000 Mb/s:"; cat; }
+}
+
+case ${1:-} in
+  start)
+    if systemctl --user -q is-active "$UNIT"; then echo "ap-watch already runs (ap-watch stop first)"; exit 1; fi
+    systemd-run --user -q --unit="$UNIT" --collect "$SELF" run "${2:-12}"
+    echo "ap-watch runs for ${2:-12} hours. Files: $DIR" ;;
+  stop) systemctl --user stop "$UNIT" ;;
+  status)
+    systemctl --user -q is-active "$UNIT" && echo "running" || echo "not running"
+    echo "last poll: $(tail -1 "$DIR/status.tsv" 2>/dev/null | tr '\t' ' ')"
+    echo "last events:"; tail -5 "$DIR/events.log" 2>/dev/null ;;
+  report) report ;;
+  run) run "${2:-12}" ;;
+  once) poll; tail -1 "$DIR/status.tsv" 2>/dev/null | tr '\t' ' ' ;;
+  *) sed -n '2,10p' "$SELF" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac
