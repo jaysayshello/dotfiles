@@ -6,6 +6,8 @@ claude-code
 composer
 discord
 doctl
+# Spotify plays local files only with FFmpeg 4.4 (libavcodec.so.58); Omarchy's FFmpeg is too new.
+ffmpeg4.4
 github-cli
 google-cloud-cli
 helium-browser-bin
